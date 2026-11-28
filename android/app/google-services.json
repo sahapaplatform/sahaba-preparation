@@ -1,0 +1,19 @@
+{
+  "project_info": {
+    "project_number": "851719013407",
+    "project_id": "menue-df707",
+    "storage_bucket": "menue-df707.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:851719013407:android:d0843fc07e58f446c4412a",
+        "android_client_info": { "package_name": "app.menue.restaurant" }
+      },
+      "oauth_client": [],
+      "api_key": [ { "current_key": "AIzaSyDovLKo3djdRbs963vqKdbj-geRWyzMTrg" } ],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}

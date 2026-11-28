@@ -1,0 +1,1211 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:android_intent_plus/android_intent.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart' as intl;
+import 'package:shared_preferences/shared_preferences.dart';
+
+// ===================== i18n =====================
+
+class T {
+  static String lang = 'ar';
+  static const _m = {
+    'ar': {
+      'app_name': 'منيو — طلبات المطعم',
+      'activate_title': 'تفعيل التطبيق',
+      'activate_hint': 'اكتب كود المطعم',
+      'activate_btn': 'تفعيل',
+      'activate_bad': 'الكود غلط، تأكد وحاول تاني',
+      'orders': 'الطلبات',
+      'items': 'الأصناف',
+      'hours': 'المواعيد',
+      'settings': 'الإعدادات',
+      'tab_new': 'جديد',
+      'tab_active': 'قيد التنفيذ',
+      'tab_last': 'جاهز/في الطريق',
+      'tab_done': 'منتهي',
+      'no_orders': 'مفيش طلبات هنا',
+      'confirm': 'تأكيد الطلب',
+      'start_prep': 'بدء التحضير',
+      'ready': 'الطلب جاهز',
+      'out_delivery': 'خرج للتوصيل',
+      'delivered': 'تم التسليم',
+      'cancel': 'إلغاء الطلب',
+      'cancel_reason': 'سبب الإلغاء',
+      'cash_collect': 'تم تحصيل الكاش',
+      'cash_due': 'كاش مستحق',
+      'paid': 'مدفوع',
+      'pending': 'بانتظار الدفع',
+      'pickup': 'استلام',
+      'delivery': 'توصيل',
+      'order': 'طلب',
+      'customer': 'العميل',
+      'address': 'العنوان',
+      'notes': 'ملاحظات',
+      'total': 'الإجمالي',
+      'subtotal': 'الأصناف',
+      'delivery_fee': 'التوصيل',
+      'service_fee': 'رسوم الخدمة',
+      'discount': 'الخصم',
+      'qty': 'الكمية',
+      'save': 'حفظ',
+      'saved': 'اتحفظ',
+      'closed_day': 'مغلق',
+      'from': 'من',
+      'to': 'إلى',
+      'subscription': 'الاشتراك',
+      'plan': 'الباقة',
+      'status': 'الحالة',
+      'sub_start': 'بداية الاشتراك',
+      'sub_end': 'تاريخ الانتهاء',
+      'sub_duration': 'مدة الاشتراك',
+      'days_left': 'الأيام المتبقية',
+      'day_unit': 'يوم',
+      'active': 'ساري',
+      'expired': 'منتهي',
+      'cancelled': 'ملغي',
+      'no_sub': 'مفيش اشتراك مسجل',
+      'notif_perm': 'تفعيل الإشعارات',
+      'notif_perm_sub': 'اسمح بالإشعارات عشان توصلك الطلبات بصوت',
+      'battery': 'استثناء توفير البطارية',
+      'battery_sub': 'مهم عشان الإشعار يوصل والتطبيق مقفول',
+      'language': 'English',
+      'logout': 'تسجيل الخروج',
+      'retry': 'حاول تاني',
+      'error': 'حصل خطأ في الاتصال',
+      'items_empty': 'مفيش أصناف',
+      'available': 'متاح',
+      'st_new': 'جديد',
+      'st_confirmed': 'مؤكد',
+      'st_preparing': 'قيد التحضير',
+      'st_ready': 'جاهز',
+      'st_out_for_delivery': 'خرج للتوصيل',
+      'st_delivered': 'تم التسليم',
+      'st_cancelled': 'ملغي',
+    },
+    'en': {
+      'app_name': 'Menue — Restaurant Orders',
+      'activate_title': 'Activate app',
+      'activate_hint': 'Enter restaurant code',
+      'activate_btn': 'Activate',
+      'activate_bad': 'Wrong code, check and try again',
+      'orders': 'Orders',
+      'items': 'Items',
+      'hours': 'Hours',
+      'settings': 'Settings',
+      'tab_new': 'New',
+      'tab_active': 'In progress',
+      'tab_last': 'Ready/Out',
+      'tab_done': 'Finished',
+      'no_orders': 'No orders here',
+      'confirm': 'Confirm order',
+      'start_prep': 'Start preparing',
+      'ready': 'Order ready',
+      'out_delivery': 'Out for delivery',
+      'delivered': 'Delivered',
+      'cancel': 'Cancel order',
+      'cancel_reason': 'Cancellation reason',
+      'cash_collect': 'Cash collected',
+      'cash_due': 'Cash due',
+      'paid': 'Paid',
+      'pending': 'Pending payment',
+      'pickup': 'Pickup',
+      'delivery': 'Delivery',
+      'order': 'Order',
+      'customer': 'Customer',
+      'address': 'Address',
+      'notes': 'Notes',
+      'total': 'Total',
+      'subtotal': 'Items',
+      'delivery_fee': 'Delivery',
+      'service_fee': 'Service fee',
+      'discount': 'Discount',
+      'qty': 'Qty',
+      'save': 'Save',
+      'saved': 'Saved',
+      'closed_day': 'Closed',
+      'from': 'From',
+      'to': 'To',
+      'subscription': 'Subscription',
+      'plan': 'Plan',
+      'status': 'Status',
+      'sub_start': 'Started',
+      'sub_end': 'Ends at',
+      'sub_duration': 'Duration',
+      'days_left': 'Days left',
+      'day_unit': 'days',
+      'active': 'Active',
+      'expired': 'Expired',
+      'cancelled': 'Cancelled',
+      'no_sub': 'No subscription on record',
+      'notif_perm': 'Enable notifications',
+      'notif_perm_sub': 'Allow notifications so orders arrive with sound',
+      'battery': 'Battery optimization exemption',
+      'battery_sub': 'Needed so alerts arrive while the app is closed',
+      'language': 'العربية',
+      'logout': 'Log out',
+      'retry': 'Retry',
+      'error': 'Connection error',
+      'items_empty': 'No items',
+      'available': 'Available',
+      'st_new': 'New',
+      'st_confirmed': 'Confirmed',
+      'st_preparing': 'Preparing',
+      'st_ready': 'Ready',
+      'st_out_for_delivery': 'Out for delivery',
+      'st_delivered': 'Delivered',
+      'st_cancelled': 'Cancelled',
+    },
+  };
+  static String s(String k) => _m[lang]?[k] ?? k;
+}
+
+// ===================== API =====================
+
+class Api {
+  static const base =
+      'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/api';
+  static String? token;
+
+  static Future<dynamic> call(String method, String path,
+      {Object? body, bool auth = true}) async {
+    final uri = Uri.parse('$base/$path');
+    final headers = <String, String>{'content-type': 'application/json'};
+    if (auth && token != null) headers['authorization'] = 'Bearer $token';
+    final b = body == null ? null : jsonEncode(body);
+    http.Response r;
+    switch (method) {
+      case 'GET':
+        r = await http.get(uri, headers: headers);
+        break;
+      case 'POST':
+        r = await http.post(uri, headers: headers, body: b);
+        break;
+      case 'PUT':
+        r = await http.put(uri, headers: headers, body: b);
+        break;
+      case 'PATCH':
+        r = await http.patch(uri, headers: headers, body: b);
+        break;
+      case 'DELETE':
+        r = await http.delete(uri, headers: headers, body: b);
+        break;
+      default:
+        throw Exception('bad method');
+    }
+    final j = r.body.isEmpty ? {} : jsonDecode(r.body);
+    if (r.statusCode >= 400) {
+      throw ApiError(j is Map ? (j['error'] ?? 'ERROR') : 'ERROR');
+    }
+    return j;
+  }
+}
+
+class ApiError implements Exception {
+  final String code;
+  ApiError(this.code);
+  @override
+  String toString() => code;
+}
+
+// ===================== push =====================
+
+final flutterLocalNotifications = FlutterLocalNotificationsPlugin();
+final navKey = GlobalKey<NavigatorState>();
+final orderEvents = StreamController<void>.broadcast();
+
+const ordersChannel = AndroidNotificationChannel(
+  'orders_alarm',
+  'طلبات جديدة',
+  description: 'إشعار بصوت عالي عند وصول طلب جديد',
+  importance: Importance.max,
+  playSound: true,
+  sound: RawResourceAndroidNotificationSound('order_alarm'),
+  enableVibration: true,
+  audioAttributesUsage: AudioAttributesUsage.alarm,
+  showBadge: true,
+);
+
+Future<void> setupPush() async {
+  await Firebase.initializeApp();
+  const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+  await flutterLocalNotifications.initialize(
+    const InitializationSettings(android: androidInit),
+    onDidReceiveNotificationResponse: (_) => orderEvents.add(null),
+  );
+  await flutterLocalNotifications
+      .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>()
+      ?.createNotificationChannel(ordersChannel);
+  final fm = FirebaseMessaging.instance;
+  await fm.requestPermission(alert: true, badge: true, sound: true);
+  FirebaseMessaging.onMessage.listen((m) async {
+    orderEvents.add(null);
+    final n = m.notification;
+    if (n != null) {
+      await flutterLocalNotifications.show(
+        m.hashCode,
+        n.title,
+        n.body,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            ordersChannel.id,
+            ordersChannel.name,
+            channelDescription: ordersChannel.description,
+            importance: Importance.max,
+            priority: Priority.max,
+            playSound: true,
+            sound: const RawResourceAndroidNotificationSound('order_alarm'),
+            fullScreenIntent: true,
+            category: AndroidNotificationCategory.alarm,
+            visibility: NotificationVisibility.public,
+            audioAttributesUsage: AudioAttributesUsage.alarm,
+          ),
+        ),
+      );
+    }
+  });
+  FirebaseMessaging.onMessageOpenedApp.listen((m) => orderEvents.add(null));
+}
+
+Future<void> registerPushToken() async {
+  try {
+    final t = await FirebaseMessaging.instance.getToken();
+    if (t != null) {
+      await Api.call('POST', 'app/push-token',
+          body: {'fcm_token': t, 'platform': 'android'});
+    }
+    FirebaseMessaging.instance.onTokenRefresh.listen((t) {
+      Api.call('POST', 'app/push-token',
+          body: {'fcm_token': t, 'platform': 'android'});
+    });
+  } catch (_) {}
+}
+
+// ===================== app =====================
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  T.lang = prefs.getString('lang') ?? 'ar';
+  Api.token = prefs.getString('token');
+  String? rname = prefs.getString('restaurant_name');
+  try {
+    await setupPush();
+  } catch (_) {}
+  runApp(MenueApp(activated: Api.token != null, restaurantName: rname));
+}
+
+class MenueApp extends StatelessWidget {
+  final bool activated;
+  final String? restaurantName;
+  const MenueApp({super.key, required this.activated, this.restaurantName});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      navigatorKey: navKey,
+      debugShowCheckedModeBanner: false,
+      title: T.s('app_name'),
+      locale: Locale(T.lang),
+      builder: (ctx, child) => Directionality(
+        textDirection: T.lang == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+        child: child!,
+      ),
+      theme: ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: const Color(0xFF0E7A3D),
+        fontFamily: 'sans',
+      ),
+      home: activated
+          ? HomeScreen(restaurantName: restaurantName ?? '')
+          : const ActivateScreen(),
+    );
+  }
+}
+
+// ===================== activation =====================
+
+class ActivateScreen extends StatefulWidget {
+  const ActivateScreen({super.key});
+  @override
+  State<ActivateScreen> createState() => _ActivateScreenState();
+}
+
+class _ActivateScreenState extends State<ActivateScreen> {
+  final ctrl = TextEditingController();
+  bool busy = false;
+  String? error;
+
+  Future<void> doActivate() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final j = await Api.call('POST', 'app/activate',
+          body: {'code': ctrl.text.trim()}, auth: false);
+      Api.token = j['token'];
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('token', j['token']);
+      await prefs.setString(
+          'restaurant_name', j['restaurant']?['name'] ?? '');
+      await prefs.setString(
+          'restaurant_slug', j['restaurant']?['slug'] ?? '');
+      await registerPushToken();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(MaterialPageRoute(
+          builder: (_) =>
+              HomeScreen(restaurantName: j['restaurant']?['name'] ?? '')));
+    } on ApiError catch (e) {
+      setState(() =>
+          error = e.code == 'INVALID_CODE' ? T.s('activate_bad') : T.s('error'));
+    } catch (_) {
+      setState(() => error = T.s('error'));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Icon(Icons.restaurant, size: 64, color: Color(0xFF0E7A3D)),
+              const SizedBox(height: 16),
+              Text(T.s('activate_title'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 24, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 24),
+              TextField(
+                controller: ctrl,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 20, letterSpacing: 2),
+                decoration: InputDecoration(
+                  hintText: T.s('activate_hint'),
+                  border: const OutlineInputBorder(),
+                  errorText: error,
+                ),
+                onSubmitted: (_) => doActivate(),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: busy ? null : doActivate,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: busy
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(T.s('activate_btn'),
+                          style: const TextStyle(fontSize: 18)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ===================== home =====================
+
+class HomeScreen extends StatefulWidget {
+  final String restaurantName;
+  const HomeScreen({super.key, required this.restaurantName});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int tab = 0;
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      const OrdersScreen(),
+      const ItemsScreen(),
+      const HoursScreen(),
+      SettingsScreen(restaurantName: widget.restaurantName),
+    ];
+    return Scaffold(
+      body: pages[tab],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (i) => setState(() => tab = i),
+        destinations: [
+          NavigationDestination(
+              icon: const Icon(Icons.receipt_long), label: T.s('orders')),
+          NavigationDestination(
+              icon: const Icon(Icons.fastfood), label: T.s('items')),
+          NavigationDestination(
+              icon: const Icon(Icons.schedule), label: T.s('hours')),
+          NavigationDestination(
+              icon: const Icon(Icons.settings), label: T.s('settings')),
+        ],
+      ),
+    );
+  }
+}
+
+// ===================== orders =====================
+
+const statusKeys = [
+  'new',
+  'confirmed',
+  'preparing',
+  'ready',
+  'out_for_delivery',
+  'delivered',
+  'cancelled'
+];
+
+String stLabel(String s) => T.s('st_$s');
+
+class OrdersScreen extends StatefulWidget {
+  const OrdersScreen({super.key});
+  @override
+  State<OrdersScreen> createState() => OrdersScreenState();
+}
+
+class OrdersScreenState extends State<OrdersScreen>
+    with SingleTickerProviderStateMixin {
+  late TabController tabs;
+  List<dynamic> orders = [];
+  bool loading = true;
+  bool failed = false;
+  Timer? poll;
+  StreamSubscription? sub;
+
+  static const groups = [
+    ['new'],
+    ['confirmed', 'preparing'],
+    ['ready', 'out_for_delivery'],
+    ['delivered', 'cancelled'],
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    tabs = TabController(length: 4, vsync: this);
+    load();
+    poll = Timer.periodic(const Duration(seconds: 20), (_) => load(quiet: true));
+    sub = orderEvents.stream.listen((_) => load(quiet: true));
+  }
+
+  @override
+  void dispose() {
+    poll?.cancel();
+    sub?.cancel();
+    tabs.dispose();
+    super.dispose();
+  }
+
+  Future<void> load({bool quiet = false}) async {
+    if (!quiet) setState(() {
+      loading = true;
+      failed = false;
+    });
+    try {
+      final j = await Api.call('GET', 'app/orders?limit=200');
+      if (!mounted) return;
+      setState(() {
+        orders = j['orders'] ?? [];
+        loading = false;
+        failed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        failed = true;
+      });
+    }
+  }
+
+  Future<void> act(String id, String action, {String? reason}) async {
+    if (action == 'cash') {
+      await Api.call('PATCH', 'app/orders/$id/cash-collected');
+    } else {
+      await Api.call('PATCH', 'app/orders/$id/status',
+          body: {'status': action, if (reason != null) 'reason': reason});
+    }
+    await load(quiet: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(T.s('orders')),
+        bottom: TabBar(
+          controller: tabs,
+          tabs: [
+            Tab(text: T.s('tab_new')),
+            Tab(text: T.s('tab_active')),
+            Tab(text: T.s('tab_last')),
+            Tab(text: T.s('tab_done')),
+          ],
+        ),
+      ),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : failed
+              ? Center(
+                  child: TextButton(
+                      onPressed: load, child: Text(T.s('retry'))))
+              : TabBarView(
+                  controller: tabs,
+                  children: [
+                    for (final g in groups)
+                      RefreshIndicator(
+                        onRefresh: load,
+                        child: Builder(builder: (ctx) {
+                          final list = orders
+                              .where((o) => g.contains(o['status']))
+                              .toList();
+                          if (list.isEmpty) {
+                            return ListView(children: [
+                              const SizedBox(height: 120),
+                              Center(child: Text(T.s('no_orders')))
+                            ]);
+                          }
+                          return ListView.builder(
+                            itemCount: list.length,
+                            itemBuilder: (ctx, i) =>
+                                OrderCard(o: list[i], onAct: act, onChanged: load),
+                          );
+                        }),
+                      ),
+                  ],
+                ),
+    );
+  }
+}
+
+String money(dynamic v) {
+  final d = (v is num) ? v.toDouble() : double.tryParse('$v') ?? 0;
+  return d == d.roundToDouble()
+      ? '${d.toStringAsFixed(0)} ج'
+      : '${d.toStringAsFixed(2)} ج';
+}
+
+String fmtTime(String? iso) {
+  if (iso == null) return '';
+  final dt = DateTime.tryParse(iso)?.toLocal();
+  if (dt == null) return '';
+  return intl.DateFormat('yyyy-MM-dd HH:mm').format(dt);
+}
+
+class OrderCard extends StatelessWidget {
+  final dynamic o;
+  final Future<void> Function(String id, String action, {String? reason}) onAct;
+  final Future<void> Function({bool quiet}) onChanged;
+  const OrderCard(
+      {super.key, required this.o, required this.onAct, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final isCash = o['payment_method'] == 'cash';
+    final payLabel = isCash
+        ? (o['payment_status'] == 'paid' ? T.s('paid') : T.s('cash_due'))
+        : T.s('paid');
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: ListTile(
+        onTap: () => showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => OrderSheet(o: o, onAct: onAct, onChanged: onChanged),
+        ),
+        title: Row(children: [
+          Text('#${o['order_number']}',
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(width: 8),
+          Chip(
+            label: Text(stLabel(o['status']),
+                style: const TextStyle(fontSize: 12)),
+            visualDensity: VisualDensity.compact,
+          ),
+          const Spacer(),
+          Text(money(o['total']),
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+        ]),
+        subtitle: Text(
+            '${o['order_type'] == 'pickup' ? T.s('pickup') : T.s('delivery')} · $payLabel · ${o['customer_name']} · ${fmtTime(o['created_at'])}'),
+      ),
+    );
+  }
+}
+
+class OrderSheet extends StatefulWidget {
+  final dynamic o;
+  final Future<void> Function(String id, String action, {String? reason}) onAct;
+  final Future<void> Function({bool quiet}) onChanged;
+  const OrderSheet(
+      {super.key, required this.o, required this.onAct, required this.onChanged});
+  @override
+  State<OrderSheet> createState() => _OrderSheetState();
+}
+
+class _OrderSheetState extends State<OrderSheet> {
+  bool busy = false;
+
+  Future<void> doAct(String action, {String? reason}) async {
+    setState(() => busy = true);
+    try {
+      await widget.onAct(widget.o['id'], action, reason: reason);
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(T.s('error'))));
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> cancelFlow() async {
+    final c = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(T.s('cancel')),
+        content: TextField(
+            controller: c,
+            decoration: InputDecoration(hintText: T.s('cancel_reason'))),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(T.s('cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(T.s('confirm'))),
+        ],
+      ),
+    );
+    if (ok == true) await doAct('cancelled', reason: c.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final o = widget.o;
+    final status = o['status'];
+    final isCash = o['payment_method'] == 'cash';
+    final items = (o['items'] as List?) ?? [];
+    final actions = <Widget>[];
+    if (!['delivered', 'cancelled'].contains(status)) {
+      if (status == 'new') {
+        actions.add(FilledButton(
+            onPressed: busy ? null : () => doAct('confirmed'),
+            child: Text(T.s('confirm'))));
+      }
+      if (status == 'confirmed') {
+        actions.add(FilledButton(
+            onPressed: busy ? null : () => doAct('preparing'),
+            child: Text(T.s('start_prep'))));
+      }
+      if (status == 'preparing') {
+        actions.add(FilledButton(
+            onPressed: busy ? null : () => doAct('ready'),
+            child: Text(T.s('ready'))));
+      }
+      if (status == 'ready') {
+        actions.add(FilledButton(
+            onPressed: busy
+                ? null
+                : () => doAct(
+                    o['order_type'] == 'delivery' ? 'out_for_delivery' : 'delivered'),
+            child: Text(o['order_type'] == 'delivery'
+                ? T.s('out_delivery')
+                : T.s('delivered'))));
+      }
+      if (status == 'out_for_delivery') {
+        actions.add(FilledButton(
+            onPressed: busy ? null : () => doAct('delivered'),
+            child: Text(T.s('delivered'))));
+      }
+      if (isCash && o['payment_status'] != 'paid') {
+        actions.add(FilledButton.tonal(
+            onPressed: busy ? null : () => doAct('cash'),
+            child: Text(T.s('cash_collect'))));
+      }
+      actions.add(TextButton(
+          onPressed: busy ? null : cancelFlow,
+          child: Text(T.s('cancel'), style: const TextStyle(color: Colors.red))));
+    }
+    return Directionality(
+      textDirection: T.lang == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+      child: Padding(
+        padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Text('${T.s('order')} #${o['order_number']}',
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.bold)),
+              const Spacer(),
+              Text(stLabel(status)),
+            ]),
+            const Divider(),
+            Text(
+                '${T.s('customer')}: ${o['customer_name']} · ${o['customer_phone']}'),
+            if (o['order_type'] == 'delivery')
+              Text(
+                  '${T.s('address')}: ${[o['delivery_zone_name_snapshot'], o['delivery_address'], o['address_landmark'], o['building_number'], o['floor_number'], o['apartment_number']].where((x) => x != null && '$x'.isNotEmpty).join('، ')}'),
+            if ((o['customer_notes'] ?? '').toString().isNotEmpty)
+              Text('${T.s('notes')}: ${o['customer_notes']}'),
+            const Divider(),
+            for (final it in items) ...[
+              Row(children: [
+                Expanded(
+                    child: Text(
+                        '${it['quantity']}× ${it['name']}${it['variant'] != null ? ' (${it['variant']})' : ''}')),
+                Text(money(it['total_price'])),
+              ]),
+              for (final m in (it['modifiers'] as List?) ?? [])
+                Padding(
+                  padding: const EdgeInsets.only(right: 16, left: 16),
+                  child: Row(children: [
+                    Expanded(child: Text('+ ${m['name']}',
+                        style: const TextStyle(fontSize: 12))),
+                    Text(money(m['total_price']),
+                        style: const TextStyle(fontSize: 12)),
+                  ]),
+                ),
+              if ((it['notes'] ?? '').toString().isNotEmpty)
+                Padding(
+                    padding: const EdgeInsets.only(right: 16, left: 16),
+                    child: Text('${T.s('notes')}: ${it['notes']}',
+                        style: const TextStyle(fontSize: 12))),
+            ],
+            const Divider(),
+            Row(children: [
+              Text(T.s('subtotal')),
+              const Spacer(),
+              Text(money(o['subtotal']))
+            ]),
+            if ((o['delivery_fee'] ?? 0) != 0)
+              Row(children: [
+                Text(T.s('delivery_fee')),
+                const Spacer(),
+                Text(money(o['delivery_fee']))
+              ]),
+            Row(children: [
+              Text(T.s('service_fee')),
+              const Spacer(),
+              Text(money(o['service_fee']))
+            ]),
+            if ((o['coupon_discount'] ?? 0) != 0)
+              Row(children: [
+                Text(T.s('discount')),
+                const Spacer(),
+                Text('-${money(o['coupon_discount'])}')
+              ]),
+            Row(children: [
+              Text(T.s('total'),
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const Spacer(),
+              Text(money(o['total']),
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+            ]),
+            if (isCash && o['payment_status'] != 'paid')
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(T.s('cash_due'),
+                    style: const TextStyle(
+                        color: Colors.deepOrange,
+                        fontWeight: FontWeight.bold)),
+              ),
+            const SizedBox(height: 16),
+            Wrap(spacing: 8, runSpacing: 8, children: actions),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// ===================== items =====================
+
+class ItemsScreen extends StatefulWidget {
+  const ItemsScreen({super.key});
+  @override
+  State<ItemsScreen> createState() => _ItemsScreenState();
+}
+
+class _ItemsScreenState extends State<ItemsScreen> {
+  List<dynamic> items = [];
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final j = await Api.call('GET', 'app/items');
+      if (mounted) {
+        setState(() {
+          items = j['items'] ?? [];
+          loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> toggle(dynamic it, bool v) async {
+    setState(() => it['is_available'] = v);
+    try {
+      await Api.call('PATCH', 'app/items/${it['id']}',
+          body: {'is_available': v});
+    } catch (_) {
+      setState(() => it['is_available'] = !v);
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(T.s('error'))));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cats = <String, List<dynamic>>{};
+    for (final it in items) {
+      cats.putIfAbsent(it['category'] ?? '', () => []).add(it);
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(T.s('items'))),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : items.isEmpty
+              ? Center(child: Text(T.s('items_empty')))
+              : RefreshIndicator(
+                  onRefresh: load,
+                  child: ListView(children: [
+                    for (final e in cats.entries) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                        child: Text(e.key,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 16)),
+                      ),
+                      for (final it in e.value)
+                        SwitchListTile(
+                          title: Text(it['name']),
+                          value: it['is_available'] == true,
+                          onChanged: (v) => toggle(it, v),
+                        ),
+                    ],
+                  ]),
+                ),
+    );
+  }
+}
+
+// ===================== hours =====================
+
+class HoursScreen extends StatefulWidget {
+  const HoursScreen({super.key});
+  @override
+  State<HoursScreen> createState() => _HoursScreenState();
+}
+
+class _HoursScreenState extends State<HoursScreen> {
+  static const daysAr = [
+    'الأحد',
+    'الاثنين',
+    'الثلاثاء',
+    'الأربعاء',
+    'الخميس',
+    'الجمعة',
+    'السبت'
+  ];
+  static const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  List<Map<String, dynamic>> hours = [];
+  bool loading = true;
+  bool saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final j = await Api.call('GET', 'app/hours');
+      final got = {
+        for (final h in (j['hours'] as List)) h['day_of_week'] as int: h
+      };
+      setState(() {
+        hours = List.generate(
+            7,
+            (d) => {
+                  'day_of_week': d,
+                  'is_closed': got[d]?['is_closed'] ?? false,
+                  'opens_at': (got[d]?['opens_at'] ?? '10:00').toString(),
+                  'closes_at': (got[d]?['closes_at'] ?? '23:59').toString(),
+                });
+        loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> save() async {
+    setState(() => saving = true);
+    try {
+      await Api.call('PUT', 'app/hours', body: {'hours': hours});
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(T.s('saved'))));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(T.s('error'))));
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Future<void> pickTime(int day, bool open) async {
+    final cur = (open ? hours[day]['opens_at'] : hours[day]['closes_at'])
+        .toString()
+        .split(':');
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+          hour: int.tryParse(cur[0]) ?? 10,
+          minute: cur.length > 1 ? int.tryParse(cur[1]) ?? 0 : 0),
+    );
+    if (t == null) return;
+    final v =
+        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    setState(() {
+      if (open) {
+        hours[day]['opens_at'] = v;
+      } else {
+        hours[day]['closes_at'] = v;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final days = T.lang == 'ar' ? daysAr : daysEn;
+    return Scaffold(
+      appBar: AppBar(title: Text(T.s('hours'))),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(children: [
+              for (var d = 0; d < 7; d++)
+                ListTile(
+                  title: Text(days[d]),
+                  subtitle: hours[d]['is_closed'] == true
+                      ? Text(T.s('closed_day'))
+                      : Text(
+                          '${hours[d]['opens_at']} - ${hours[d]['closes_at']}'),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (hours[d]['is_closed'] != true) ...[
+                      IconButton(
+                          icon: const Icon(Icons.login),
+                          tooltip: T.s('from'),
+                          onPressed: () => pickTime(d, true)),
+                      IconButton(
+                          icon: const Icon(Icons.logout),
+                          tooltip: T.s('to'),
+                          onPressed: () => pickTime(d, false)),
+                    ],
+                    Switch(
+                        value: hours[d]['is_closed'] != true,
+                        onChanged: (v) =>
+                            setState(() => hours[d]['is_closed'] = !v)),
+                  ]),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: FilledButton(
+                    onPressed: saving ? null : save,
+                    child: Text(T.s('save'))),
+              ),
+            ]),
+    );
+  }
+}
+
+// ===================== settings / subscription =====================
+
+class SettingsScreen extends StatefulWidget {
+  final String restaurantName;
+  const SettingsScreen({super.key, required this.restaurantName});
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  Map<String, dynamic>? sub;
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final j = await Api.call('GET', 'app/subscription');
+      if (mounted) {
+        setState(() {
+          sub = j['subscription'] == null
+              ? null
+              : Map<String, dynamic>.from(j['subscription']);
+          loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  String subStatus(String? s) =>
+      s == 'active' ? T.s('active') : s == 'expired' ? T.s('expired') : T.s('cancelled');
+
+  @override
+  Widget build(BuildContext context) {
+    final df = intl.DateFormat('yyyy-MM-dd');
+    return Scaffold(
+      appBar: AppBar(title: Text(T.s('settings'))),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        ListTile(
+          leading: const Icon(Icons.store),
+          title: Text(widget.restaurantName),
+        ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(T.s('subscription'),
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  if (loading)
+                    const Center(child: CircularProgressIndicator())
+                  else if (sub == null)
+                    Text(T.s('no_sub'))
+                  else ...[
+                    Row(children: [
+                      Text('${T.s('plan')}: ${sub!['plan_name']}'),
+                      const Spacer(),
+                      Chip(
+                          label: Text(subStatus(sub!['status']),
+                              style: const TextStyle(fontSize: 12)),
+                          visualDensity: VisualDensity.compact),
+                    ]),
+                    Text(
+                        '${T.s('sub_start')}: ${df.format(DateTime.parse(sub!['starts_at']).toLocal())}'),
+                    Text(
+                        '${T.s('sub_end')}: ${df.format(DateTime.parse(sub!['ends_at']).toLocal())}'),
+                    Text(
+                        '${T.s('sub_duration')}: ${sub!['duration_days']} ${T.s('day_unit')}'),
+                    Text(
+                        '${T.s('days_left')}: ${sub!['days_left']} ${T.s('day_unit')}',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: (sub!['days_left'] as num) <= 7
+                                ? Colors.red
+                                : null)),
+                  ],
+                ]),
+          ),
+        ),
+        const SizedBox(height: 8),
+        ListTile(
+          leading: const Icon(Icons.notifications_active),
+          title: Text(T.s('notif_perm')),
+          subtitle: Text(T.s('notif_perm_sub')),
+          onTap: () async {
+            await flutterLocalNotifications
+                .resolvePlatformSpecificImplementation<
+                    AndroidFlutterLocalNotificationsPlugin>()
+                ?.requestNotificationsPermission();
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.battery_saver),
+          title: Text(T.s('battery')),
+          subtitle: Text(T.s('battery_sub')),
+          onTap: () async {
+            const intent = AndroidIntent(
+              action: 'android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
+              data: 'package:app.menue.restaurant',
+            );
+            await intent.launch();
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.language),
+          title: Text(T.s('language')),
+          onTap: () async {
+            T.lang = T.lang == 'ar' ? 'en' : 'ar';
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('lang', T.lang);
+            if (!mounted) return;
+            Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(
+                    builder: (_) =>
+                        MenueApp(activated: true, restaurantName: widget.restaurantName)),
+                (_) => false);
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.logout, color: Colors.red),
+          title: Text(T.s('logout'), style: const TextStyle(color: Colors.red)),
+          onTap: () async {
+            try {
+              final t = await FirebaseMessaging.instance.getToken();
+              if (t != null) {
+                await Api.call('DELETE', 'app/push-token',
+                    body: {'fcm_token': t});
+              }
+            } catch (_) {}
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.clear();
+            Api.token = null;
+            if (!mounted) return;
+            Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const ActivateScreen()),
+                (_) => false);
+          },
+        ),
+      ]),
+    );
+  }
+}
