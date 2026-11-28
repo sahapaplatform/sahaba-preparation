@@ -54,6 +54,8 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = false
+            isShrinkResources = false
             signingConfig = if (keystoreProperties.getProperty("storePassword", "").isNotEmpty())
                 signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
