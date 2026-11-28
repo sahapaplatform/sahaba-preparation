@@ -243,7 +243,10 @@ Future<void> setupPush() async {
           AndroidFlutterLocalNotificationsPlugin>()
       ?.createNotificationChannel(ordersChannel);
   final fm = FirebaseMessaging.instance;
-  await fm.requestPermission(alert: true, badge: true, sound: true);
+  final perm = await fm.requestPermission(alert: true, badge: true, sound: true);
+  if (perm.authorizationStatus != AuthorizationStatus.authorized) {
+    await setPushStatus('إذن الإشعارات مش متفعل على النظام');
+  }
   FirebaseMessaging.onMessage.listen((m) async {
     orderEvents.add(null);
     final n = m.notification;
@@ -273,18 +276,30 @@ Future<void> setupPush() async {
   FirebaseMessaging.onMessageOpenedApp.listen((m) => orderEvents.add(null));
 }
 
+Future<void> setPushStatus(String s) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('push_status', s);
+  } catch (_) {}
+}
+
 Future<void> registerPushToken() async {
   try {
     final t = await FirebaseMessaging.instance.getToken();
-    if (t != null) {
-      await Api.call('POST', 'app/push-token',
-          body: {'fcm_token': t, 'platform': 'android'});
+    if (t == null) {
+      await setPushStatus('فشل: مفيش FCM token (null)');
+      return;
     }
+    await Api.call('POST', 'app/push-token',
+        body: {'fcm_token': t, 'platform': 'android'});
+    await setPushStatus('تمام: التوكن اتسجل ${DateTime.now().toString().substring(0, 16)}');
     FirebaseMessaging.instance.onTokenRefresh.listen((t) {
       Api.call('POST', 'app/push-token',
           body: {'fcm_token': t, 'platform': 'android'});
     });
-  } catch (_) {}
+  } catch (e) {
+    await setPushStatus('فشل التسجيل: $e');
+  }
 }
 
 // ===================== app =====================
@@ -298,6 +313,10 @@ Future<void> main() async {
   try {
     await setupPush();
   } catch (_) {}
+  if (Api.token != null) {
+    // re-register on every start so a failed first attempt heals itself
+    await registerPushToken();
+  }
   runApp(MenueApp(activated: Api.token != null, restaurantName: rname));
 }
 
@@ -1147,6 +1166,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 8),
+        ListTile(
+          leading: const Icon(Icons.sync),
+          title: const Text('حالة تسجيل الإشعارات'),
+          subtitle: FutureBuilder<String?>(
+            future: SharedPreferences.getInstance()
+                .then((p) => p.getString('push_status') ?? 'لسه ما اتسجلش'),
+            builder: (_, snap) => Text(snap.data ?? '...'),
+          ),
+          onTap: () async {
+            await registerPushToken();
+            if (!mounted) return;
+            Navigator.of(context).pushReplacement(MaterialPageRoute(
+                builder: (_) =>
+                    SettingsScreen(restaurantName: widget.restaurantName)));
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.volume_up),
+          title: const Text('تجربة صوت الإنذار'),
+          subtitle: const Text('بيشغل الإنذار محليًا من غير ما يوصل طلب'),
+          onTap: () async {
+            await flutterLocalNotifications.show(
+              999999,
+              'طلب جديد #تجربة',
+              'لو سمعت الصوت ده، القناة سليمة',
+              NotificationDetails(
+                android: AndroidNotificationDetails(
+                  ordersChannel.id,
+                  ordersChannel.name,
+                  channelDescription: ordersChannel.description,
+                  importance: Importance.max,
+                  priority: Priority.max,
+                  playSound: true,
+                  sound: const RawResourceAndroidNotificationSound(
+                      'order_alarm'),
+                  fullScreenIntent: true,
+                  category: AndroidNotificationCategory.alarm,
+                  visibility: NotificationVisibility.public,
+                  audioAttributesUsage: AudioAttributesUsage.alarm,
+                ),
+              ),
+            );
+          },
+        ),
         ListTile(
           leading: const Icon(Icons.notifications_active),
           title: Text(T.s('notif_perm')),
