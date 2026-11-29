@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'push.dart';
+import 'theme.dart';
 import 'screens/activate.dart';
 import 'screens/home.dart';
 
@@ -72,7 +73,7 @@ class MenueApp extends StatelessWidget {
       ),
       theme: ThemeData(
         useMaterial3: true,
-        colorSchemeSeed: const Color(0xFF0E7A3D),
+        colorSchemeSeed: kBrand,
         fontFamily: 'sans',
       ),
         home: activated

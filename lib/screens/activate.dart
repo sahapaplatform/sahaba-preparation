@@ -62,7 +62,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.restaurant, size: 64, color: Color(0xFF0E7A3D)),
+              Image.asset('assets/logo.png', height: 120),
               const SizedBox(height: 16),
               Text(T.s('activate_title'),
                   textAlign: TextAlign.center,
