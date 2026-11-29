@@ -103,6 +103,9 @@ class T {
       'confirm_cancel': 'تأكيد الإلغاء',
       'push_status_title': 'حالة تسجيل الإشعارات',
       'push_status_none': 'لسه ما اتسجلش',
+      'push_diag_title': 'تشخيص الإشعارات',
+      'notif_blocked': 'الإشعارات مقفولة للتطبيق من إعدادات الموبايل. فعّلها عشان الإنذار يشتغل.',
+      'open_settings': 'افتح إعدادات الإشعارات',
       'alarm_test': 'تجربة صوت الإنذار',
       'alarm_test_sub': 'بيشغل الإنذار محليًا من غير ما يوصل طلب',
       'alarm_test_title': 'طلب جديد #تجربة',
@@ -194,6 +197,9 @@ class T {
       'confirm_cancel': 'Confirm cancellation',
       'push_status_title': 'Push registration status',
       'push_status_none': 'Not registered yet',
+      'push_diag_title': 'Push diagnostics',
+      'notif_blocked': 'Notifications are blocked for this app in the phone settings. Enable them so the alarm works.',
+      'open_settings': 'Open notification settings',
       'alarm_test': 'Test alarm sound',
       'alarm_test_sub': 'Plays the alarm locally without an order',
       'alarm_test_title': 'Test order #demo',
@@ -479,23 +485,70 @@ Future<void> setPushStatus(String s) async {
   } catch (_) {}
 }
 
-Future<void> registerPushToken() async {
+// What the app is actually running with: if the embedded Firebase config is
+// wrong, this line says so without needing a debugger.
+String fcmConfigLine() {
   try {
-    final t = await FirebaseMessaging.instance.getToken();
-    if (t == null) {
-      await setPushStatus('فشل: مفيش FCM token (null)');
-      return;
-    }
-    await Api.call('POST', 'app/push-token',
-        body: {'fcm_token': t, 'platform': 'android'});
-    await setPushStatus('تمام: التوكن اتسجل ${DateTime.now().toString().substring(0, 16)}');
-    FirebaseMessaging.instance.onTokenRefresh.listen((t) {
-      Api.call('POST', 'app/push-token',
-          body: {'fcm_token': t, 'platform': 'android'});
-    });
+    final o = Firebase.app().options;
+    final k = o.apiKey;
+    final tail = k.length > 6 ? k.substring(k.length - 6) : k;
+    final app = o.appId.split(':').last;
+    return 'project=${o.projectId} app=$app key=...$tail';
   } catch (e) {
-    await setPushStatus('فشل التسجيل: $e');
+    return 'Firebase مش متظبط: $e';
   }
+}
+
+String fcmErrorText(Object e) {
+  final s = e.toString().replaceAll('\n', ' ');
+  return s.length > 300 ? '${s.substring(0, 300)}…' : s;
+}
+
+bool _tokenRefreshHooked = false;
+
+// getToken retries with backoff: one Firebase hiccup or a flaky kitchen
+// connection must not leave the phone unregistered until someone taps again.
+Future<void> registerPushToken({bool manual = false}) async {
+  final waits = manual
+      ? const [Duration.zero, Duration(seconds: 3)]
+      : const [
+          Duration.zero,
+          Duration(seconds: 3),
+          Duration(seconds: 10),
+          Duration(seconds: 30)
+        ];
+  Object? last;
+  for (var i = 0; i < waits.length; i++) {
+    if (waits[i] != Duration.zero) {
+      await Future<void>.delayed(waits[i]);
+    }
+    try {
+      final t = await FirebaseMessaging.instance.getToken();
+      if (t == null) {
+        last = 'getToken رجع null';
+        await setPushStatus(
+            'محاولة ${i + 1}/${waits.length}: مفيش FCM token (null)');
+        continue;
+      }
+      await Api.call('POST', 'app/push-token',
+          body: {'fcm_token': t, 'platform': 'android'});
+      await setPushStatus(
+          'تمام: التوكن اتسجل ${DateTime.now().toString().substring(0, 16)}');
+      if (!_tokenRefreshHooked) {
+        _tokenRefreshHooked = true;
+        FirebaseMessaging.instance.onTokenRefresh.listen((t) {
+          Api.call('POST', 'app/push-token',
+              body: {'fcm_token': t, 'platform': 'android'});
+        });
+      }
+      return;
+    } catch (e) {
+      last = e;
+      await setPushStatus(
+          'محاولة ${i + 1}/${waits.length} فشلت: ${fcmErrorText(e)}');
+    }
+  }
+  await setPushStatus('فشل التسجيل: ${fcmErrorText(last ?? 'خطأ غير معروف')}');
 }
 
 // ===================== app =====================
@@ -1639,15 +1692,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onTap: () async {
             // Re-register, then refresh this tile in place (pushReplacement
             // used to replace the whole HomeScreen and strand the user).
-            await registerPushToken();
+            await registerPushToken(manual: true);
             if (mounted) setState(() {});
           },
+        ),
+        ListTile(
+          leading: const Icon(Icons.info_outline),
+          title: Text(T.s('push_diag_title')),
+          subtitle: Text(fcmConfigLine()),
         ),
         ListTile(
           leading: const Icon(Icons.volume_up),
           title: Text(T.s('alarm_test')),
           subtitle: Text(T.s('alarm_test_sub')),
           onTap: () async {
+            // A blocked notification permission makes the local alarm silent;
+            // say that plainly instead of letting it look like a broken alarm.
+            final android = flutterLocalNotifications
+                .resolvePlatformSpecificImplementation<
+                    AndroidFlutterLocalNotificationsPlugin>();
+            var enabled = await android?.areNotificationsEnabled() ?? true;
+            if (!enabled) {
+              await android?.requestNotificationsPermission();
+              enabled = await android?.areNotificationsEnabled() ?? true;
+            }
+            if (!enabled) {
+              if (!mounted) return;
+              await showDialog<void>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: Text(T.s('notif_perm')),
+                  content: Text(T.s('notif_blocked')),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        child: Text(T.s('back'))),
+                    FilledButton(
+                        onPressed: () async {
+                          Navigator.of(ctx).pop();
+                          await const AndroidIntent(
+                            action:
+                                'android.settings.APP_NOTIFICATION_SETTINGS',
+                            arguments: {
+                              'android.provider.extra.APP_PACKAGE':
+                                  'app.menue.restaurant'
+                            },
+                          ).launch();
+                        },
+                        child: Text(T.s('open_settings'))),
+                  ],
+                ),
+              );
+              return;
+            }
             await ringOrderAlarm(T.s('alarm_test_title'),
                 T.s('alarm_test_body'),
                 id: 999999, repeats: 15, payload: 'test');
