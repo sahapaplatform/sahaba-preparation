@@ -12,6 +12,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 // ===================== i18n =====================
 
+// Root language state: switching language rebuilds the app in place.
+// (Pushing a new MaterialApp over the old one crashed: two apps shared one
+// navigator key.)
+final langNotifier = ValueNotifier<String>('ar');
+
 class T {
   static String lang = 'ar';
   static const _m = {
@@ -87,6 +92,12 @@ class T {
       'st_out_for_delivery': 'خرج للتوصيل',
       'st_delivered': 'تم التسليم',
       'st_cancelled': 'ملغي',
+      'payment': 'الدفع',
+      'method_cash': 'كاش عند الاستلام',
+      'method_card': 'كارت',
+      'method_wallet': 'محفظة',
+      'time': 'الوقت',
+      'session_expired': 'انتهت الجلسة، فعّل التطبيق من جديد',
     },
     'en': {
       'app_name': 'Menue — Restaurant Orders',
@@ -160,6 +171,12 @@ class T {
       'st_out_for_delivery': 'Out for delivery',
       'st_delivered': 'Delivered',
       'st_cancelled': 'Cancelled',
+      'payment': 'Payment',
+      'method_cash': 'Cash on delivery',
+      'method_card': 'Card',
+      'method_wallet': 'Wallet',
+      'time': 'Time',
+      'session_expired': 'Session expired, activate the app again',
     },
   };
   static String s(String k) => _m[lang]?[k] ?? k;
@@ -175,13 +192,53 @@ class Api {
   // the first skip the TCP+TLS handshake.
   static final http.Client _c = http.Client();
 
+  static Future<bool>? _refreshFuture;
+
+  // The app token lives 30 days; when it nears expiry the first 401 swaps it
+  // for a fresh one and the request retries transparently.
+  static Future<bool> _refresh() =>
+      _refreshFuture ??= _doRefresh().whenComplete(() => _refreshFuture = null);
+
+  static Future<bool> _doRefresh() async {
+    final t = token;
+    if (t == null) return false;
+    try {
+      final r = await _c
+          .post(Uri.parse('$base/app/refresh'),
+              headers: {'authorization': 'Bearer $t'})
+          .timeout(const Duration(seconds: 20));
+      if (r.statusCode != 200) return false;
+      final j = jsonDecode(r.body);
+      if (j is! Map || j['token'] is! String) return false;
+      token = j['token'] as String;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('token', token!);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> forceLogout() async {
+    token = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('token');
+    final nav = navKey.currentState;
+    if (nav != null) {
+      nav.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const ActivateScreen()),
+          (_) => false);
+    }
+  }
+
   static Future<dynamic> call(String method, String path,
-      {Object? body, bool auth = true}) async {
+      {Object? body, bool auth = true, bool retried401 = false}) async {
     final uri = Uri.parse('$base/$path');
-    final headers = <String, String>{'content-type': 'application/json'};
-    if (auth && token != null) headers['authorization'] = 'Bearer $token';
     final b = body == null ? null : jsonEncode(body);
     Future<http.Response> send() {
+      final headers = <String, String>{'content-type': 'application/json'};
+      if (auth && token != null) headers['authorization'] = 'Bearer $token';
+
       switch (method) {
         case 'GET':
           return _c.get(uri, headers: headers);
@@ -206,6 +263,13 @@ class Api {
       // One retry for reads: a dropped keep-alive connection must not fail
       // the screen.
       r = await send().timeout(const Duration(seconds: 20));
+    }
+    if (r.statusCode == 401 && auth && token != null && !retried401) {
+      if (await _refresh()) {
+        return call(method, path, body: body, auth: auth, retried401: true);
+      }
+      await forceLogout();
+      throw ApiError('UNAUTHENTICATED');
     }
     final j = r.body.isEmpty ? {} : jsonDecode(r.body);
     if (r.statusCode >= 400) {
@@ -343,6 +407,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   T.lang = prefs.getString('lang') ?? 'ar';
+  langNotifier.value = T.lang;
   Api.token = prefs.getString('token');
   String? rname = prefs.getString('restaurant_name');
   // First frame must not wait on Firebase/network: push setup runs behind.
@@ -367,8 +432,10 @@ class MenueApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: navKey,
+    return ValueListenableBuilder<String>(
+      valueListenable: langNotifier,
+      builder: (_, __, ___) => MaterialApp(
+        navigatorKey: navKey,
       debugShowCheckedModeBanner: false,
       title: T.s('app_name'),
       locale: Locale(T.lang),
@@ -381,9 +448,10 @@ class MenueApp extends StatelessWidget {
         colorSchemeSeed: const Color(0xFF0E7A3D),
         fontFamily: 'sans',
       ),
-      home: activated
-          ? HomeScreen(restaurantName: restaurantName ?? '')
-          : const ActivateScreen(),
+        home: activated
+            ? HomeScreen(restaurantName: restaurantName ?? '')
+            : const ActivateScreen(),
+      ),
     );
   }
 }
@@ -742,8 +810,6 @@ class OrderSheet extends StatefulWidget {
 }
 
 class _OrderSheetState extends State<OrderSheet> {
-  bool busy = false;
-
   Future<void> doAct(String action, {String? reason}) async {
     // The list updates optimistically, so the sheet can close at once.
     Navigator.of(context).pop();
@@ -784,135 +850,242 @@ class _OrderSheetState extends State<OrderSheet> {
   Widget build(BuildContext context) {
     final o = widget.o;
     final status = o['status'];
-    final isCash = o['payment_method'] == 'cash';
+    final method = '${o['payment_method']}';
+    final methodLabel = method == 'cash'
+        ? T.s('method_cash')
+        : method == 'wallet'
+            ? T.s('method_wallet')
+            : T.s('method_card');
+    final isPaid = o['payment_status'] == 'paid';
     final items = (o['items'] as List?) ?? [];
     final actions = <Widget>[];
     if (!['delivered', 'cancelled'].contains(status)) {
       if (status == 'new') {
         actions.add(FilledButton(
-            onPressed: busy ? null : () => doAct('confirmed'),
+            onPressed: () => doAct('confirmed'),
             child: Text(T.s('confirm'))));
       }
       if (status == 'confirmed') {
         actions.add(FilledButton(
-            onPressed: busy ? null : () => doAct('preparing'),
+            onPressed: () => doAct('preparing'),
             child: Text(T.s('start_prep'))));
       }
       if (status == 'preparing') {
         actions.add(FilledButton(
-            onPressed: busy ? null : () => doAct('ready'),
-            child: Text(T.s('ready'))));
+            onPressed: () => doAct('ready'), child: Text(T.s('ready'))));
       }
       if (status == 'ready') {
         actions.add(FilledButton(
-            onPressed: busy
-                ? null
-                : () => doAct(
-                    o['order_type'] == 'delivery' ? 'out_for_delivery' : 'delivered'),
+            onPressed: () => doAct(
+                o['order_type'] == 'delivery' ? 'out_for_delivery' : 'delivered'),
             child: Text(o['order_type'] == 'delivery'
                 ? T.s('out_delivery')
                 : T.s('delivered'))));
       }
       if (status == 'out_for_delivery') {
         actions.add(FilledButton(
-            onPressed: busy ? null : () => doAct('delivered'),
+            onPressed: () => doAct('delivered'),
             child: Text(T.s('delivered'))));
       }
-      if (isCash && o['payment_status'] != 'paid') {
+      if (method == 'cash' && !isPaid) {
         actions.add(FilledButton.tonal(
-            onPressed: busy ? null : () => doAct('cash'),
+            onPressed: () => doAct('cash'),
             child: Text(T.s('cash_collect'))));
       }
       actions.add(TextButton(
-          onPressed: busy ? null : cancelFlow,
-          child: Text(T.s('cancel'), style: const TextStyle(color: Colors.red))));
+          onPressed: cancelFlow,
+          child:
+              Text(T.s('cancel'), style: const TextStyle(color: Colors.red))));
     }
+
+    final addressParts = [
+      o['delivery_zone_name_snapshot'],
+      o['delivery_address'],
+      o['address_landmark'],
+      o['building_number'],
+      o['floor_number'],
+      o['apartment_number']
+    ].where((x) => x != null && '$x'.isNotEmpty).map((x) => '$x').join('، ');
+    final customerNotes = '${o['customer_notes'] ?? ''}';
+
+    Widget sec(String t) => Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 6),
+        child: Text(t,
+            style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF0E7A3D))));
+    Widget row2(String l, String v, {bool bold = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(children: [
+          Text(l,
+              style: TextStyle(
+                  fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+          const Spacer(),
+          Text(v,
+              style: TextStyle(
+                  fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+                  fontSize: bold ? 16 : 14))
+        ]));
+
     return Directionality(
       textDirection: T.lang == 'ar' ? TextDirection.rtl : TextDirection.ltr,
       child: Padding(
-        padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding:
+            EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Text('${T.s('order')} #${o['order_number']}',
                   style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.bold)),
+                      fontSize: 22, fontWeight: FontWeight.bold)),
               const Spacer(),
-              Text(stLabel(status)),
+              Chip(label: Text(stLabel(status))),
             ]),
-            const Divider(),
-            Text(
-                '${T.s('customer')}: ${o['customer_name']} · ${o['customer_phone']}'),
-            if (o['order_type'] == 'delivery')
+            const SizedBox(height: 2),
+            Row(children: [
               Text(
-                  '${T.s('address')}: ${[o['delivery_zone_name_snapshot'], o['delivery_address'], o['address_landmark'], o['building_number'], o['floor_number'], o['apartment_number']].where((x) => x != null && '$x'.isNotEmpty).join('، ')}'),
-            if ((o['customer_notes'] ?? '').toString().isNotEmpty)
-              Text('${T.s('notes')}: ${o['customer_notes']}'),
-            const Divider(),
-            for (final it in items) ...[
-              Row(children: [
-                Expanded(
-                    child: Text(
-                        '${it['quantity']}× ${it['name']}${it['variant'] != null ? ' (${it['variant']})' : ''}')),
-                Text(money(it['total_price'])),
-              ]),
-              for (final m in (it['modifiers'] as List?) ?? [])
-                Padding(
-                  padding: const EdgeInsets.only(right: 16, left: 16),
-                  child: Row(children: [
-                    Expanded(child: Text('+ ${m['name']}',
-                        style: const TextStyle(fontSize: 12))),
-                    Text(money(m['total_price']),
-                        style: const TextStyle(fontSize: 12)),
-                  ]),
-                ),
-              if ((it['notes'] ?? '').toString().isNotEmpty)
-                Padding(
-                    padding: const EdgeInsets.only(right: 16, left: 16),
-                    child: Text('${T.s('notes')}: ${it['notes']}',
-                        style: const TextStyle(fontSize: 12))),
-            ],
-            const Divider(),
-            Row(children: [
-              Text(T.s('subtotal')),
-              const Spacer(),
-              Text(money(o['subtotal']))
+                  o['order_type'] == 'pickup'
+                      ? T.s('pickup')
+                      : T.s('delivery'),
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(width: 10),
+              const Icon(Icons.access_time, size: 14, color: Colors.black45),
+              const SizedBox(width: 4),
+              Text(fmtTime(o['created_at']),
+                  style: const TextStyle(color: Colors.black54)),
             ]),
-            if ((o['delivery_fee'] ?? 0) != 0)
-              Row(children: [
-                Text(T.s('delivery_fee')),
-                const Spacer(),
-                Text(money(o['delivery_fee']))
-              ]),
-            Row(children: [
-              Text(T.s('service_fee')),
-              const Spacer(),
-              Text(money(o['service_fee']))
-            ]),
-            if ((o['coupon_discount'] ?? 0) != 0)
-              Row(children: [
-                Text(T.s('discount')),
-                const Spacer(),
-                Text('-${money(o['coupon_discount'])}')
-              ]),
-            Row(children: [
-              Text(T.s('total'),
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
-              const Spacer(),
-              Text(money(o['total']),
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
-            ]),
-            if (isCash && o['payment_status'] != 'paid')
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(T.s('cash_due'),
-                    style: const TextStyle(
-                        color: Colors.deepOrange,
-                        fontWeight: FontWeight.bold)),
+            sec(T.s('customer')),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        const Icon(Icons.person,
+                            size: 16, color: Colors.black45),
+                        const SizedBox(width: 6),
+                        Expanded(
+                            child: Text('${o['customer_name']}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold))),
+                      ]),
+                      const SizedBox(height: 4),
+                      Row(children: [
+                        const Icon(Icons.phone,
+                            size: 16, color: Colors.black45),
+                        const SizedBox(width: 6),
+                        Text('${o['customer_phone']}',
+                            textDirection: TextDirection.ltr),
+                      ]),
+                      if (o['order_type'] == 'delivery' &&
+                          addressParts.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.location_on,
+                                  size: 16, color: Colors.black45),
+                              const SizedBox(width: 6),
+                              Expanded(child: Text(addressParts)),
+                            ]),
+                      ],
+                    ]),
               ),
+            ),
+            if (customerNotes.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.amber.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.amber.shade200),
+                ),
+                child: Text('${T.s('notes')}: $customerNotes'),
+              ),
+            sec(T.s('items')),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(children: [
+                  for (final it in items) ...[
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0x1A0E7A3D),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text('${it['quantity']}×',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                          child: Text(
+                              '${it['name']}${it['variant'] != null ? ' (${it['variant']})' : ''}')),
+                      Text(money(it['total_price'])),
+                    ]),
+                    for (final m in (it['modifiers'] as List?) ?? [])
+                      Padding(
+                        padding:
+                            const EdgeInsets.only(top: 2, right: 40, left: 40),
+                        child: Row(children: [
+                          Expanded(
+                              child: Text('+ ${m['name']}',
+                                  style: const TextStyle(
+                                      fontSize: 12, color: Colors.black54))),
+                          Text(money(m['total_price']),
+                              style: const TextStyle(
+                                  fontSize: 12, color: Colors.black54)),
+                        ]),
+                      ),
+                    if ((it['notes'] ?? '').toString().isNotEmpty)
+                      Padding(
+                        padding:
+                            const EdgeInsets.only(top: 2, right: 40, left: 40),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text('${T.s('notes')}: ${it['notes']}',
+                              style: const TextStyle(
+                                  fontSize: 12, color: Colors.deepOrange)),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                  ],
+                ]),
+              ),
+            ),
+            sec(T.s('payment')),
+            Row(children: [
+              Chip(
+                  avatar: const Icon(Icons.payments, size: 16),
+                  label: Text(methodLabel)),
+              const SizedBox(width: 8),
+              Chip(
+                label: Text(isPaid
+                    ? T.s('paid')
+                    : (method == 'cash' ? T.s('cash_due') : T.s('pending'))),
+                backgroundColor:
+                    isPaid ? Colors.green.shade50 : Colors.orange.shade50,
+              ),
+            ]),
+            const SizedBox(height: 8),
+            row2(T.s('subtotal'), money(o['subtotal'])),
+            if ((o['delivery_fee'] ?? 0) != 0)
+              row2(T.s('delivery_fee'), money(o['delivery_fee'])),
+            row2(T.s('service_fee'), money(o['service_fee'])),
+            if ((o['coupon_discount'] ?? 0) != 0)
+              row2(T.s('discount'), '-${money(o['coupon_discount'])}'),
+            const Divider(height: 20),
+            row2(T.s('total'), money(o['total']), bold: true),
             const SizedBox(height: 16),
             Wrap(spacing: 8, runSpacing: 8, children: actions),
           ]),
@@ -1279,14 +1452,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: Text(T.s('language')),
           onTap: () async {
             T.lang = T.lang == 'ar' ? 'en' : 'ar';
+            langNotifier.value = T.lang;
             final prefs = await SharedPreferences.getInstance();
             await prefs.setString('lang', T.lang);
-            if (!mounted) return;
-            Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(
-                    builder: (_) =>
-                        MenueApp(activated: true, restaurantName: widget.restaurantName)),
-                (_) => false);
           },
         ),
         ListTile(
