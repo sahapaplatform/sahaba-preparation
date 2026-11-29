@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:restaurant/i18n.dart' as app;
+import 'package:restaurant/api.dart' as app_api;
+import 'package:restaurant/push.dart' as app_push;
 import 'package:restaurant/main.dart' as app;
 
 void main() {
@@ -11,7 +14,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     app.T.lang = 'ar';
     app.langNotifier.value = 'ar';
-    app.Api.token = null;
+    app_api.Api.token = null;
   });
 
   test('every UI string exists in Arabic and English', () {
@@ -46,11 +49,11 @@ void main() {
   test('alarm notification ids are stable and distinct per order', () {
     const a = 'e5c20a62-83d4-4d6e-9598-dad837786567';
     const b = 'febc3a3b-4db5-4afd-aff1-9907b8965198';
-    expect(app.notifIdFor(a), app.notifIdFor(a));
-    expect(app.notifIdFor(a), isNot(app.notifIdFor(b)));
-    expect(app.notifIdFor(null), 424242);
-    expect(app.notifIdFor(''), 424242);
-    expect(app.notifIdFor(a), greaterThan(0));
+    expect(app_push.notifIdFor(a), app_push.notifIdFor(a));
+    expect(app_push.notifIdFor(a), isNot(app_push.notifIdFor(b)));
+    expect(app_push.notifIdFor(null), 424242);
+    expect(app_push.notifIdFor(''), 424242);
+    expect(app_push.notifIdFor(a), greaterThan(0));
   });
 
   testWidgets('activation screen renders Arabic, RTL, with its controls',
@@ -91,7 +94,7 @@ void main() {
     await tester.pumpWidget(const app.MenueApp(activated: false));
     await tester.pump();
     // The diagnostic helper must never throw, even before Firebase starts.
-    final line = app.fcmConfigLine();
+    final line = app_push.fcmConfigLine();
     expect(line, isNotEmpty);
   });
 }

@@ -1,0 +1,103 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../api.dart';
+import '../i18n.dart';
+import '../push.dart';
+import 'home.dart';
+
+// ===================== activation =====================
+
+class ActivateScreen extends StatefulWidget {
+  const ActivateScreen({super.key});
+  @override
+  State<ActivateScreen> createState() => _ActivateScreenState();
+}
+
+class _ActivateScreenState extends State<ActivateScreen> {
+  final ctrl = TextEditingController();
+  bool busy = false;
+  String? error;
+
+  Future<void> doActivate() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final j = await Api.call('POST', 'app/activate',
+          body: {'code': ctrl.text.trim()}, auth: false);
+      Api.token = j['token'];
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('token', j['token']);
+      await prefs.setString(
+          'restaurant_name', j['restaurant']?['name'] ?? '');
+      await prefs.setString(
+          'restaurant_slug', j['restaurant']?['slug'] ?? '');
+      unawaited(registerPushToken());
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(MaterialPageRoute(
+          builder: (_) =>
+              HomeScreen(restaurantName: j['restaurant']?['name'] ?? '')));
+    } on ApiError catch (e) {
+      setState(() =>
+          error = e.code == 'INVALID_CODE' ? T.s('activate_bad') : T.s('error'));
+    } catch (_) {
+      setState(() => error = T.s('error'));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Icon(Icons.restaurant, size: 64, color: Color(0xFF0E7A3D)),
+              const SizedBox(height: 16),
+              Text(T.s('activate_title'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 24, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 24),
+              TextField(
+                controller: ctrl,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 20, letterSpacing: 2),
+                decoration: InputDecoration(
+                  hintText: T.s('activate_hint'),
+                  border: const OutlineInputBorder(),
+                  errorText: error,
+                ),
+                onSubmitted: (_) => doActivate(),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: busy ? null : doActivate,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: busy
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(T.s('activate_btn'),
+                          style: const TextStyle(fontSize: 18)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,119 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/material.dart';
+
+import 'i18n.dart';
+import 'push.dart';
+import 'screens/activate.dart';
+
+// ===================== API =====================
+
+class Api {
+  static const base =
+      'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/api';
+  static String? token;
+  // One shared client: connections stay open (keep-alive), so requests after
+  // the first skip the TCP+TLS handshake.
+  static final http.Client _c = http.Client();
+
+  static Future<bool>? _refreshFuture;
+
+  // The app token lives 30 days; when it nears expiry the first 401 swaps it
+  // for a fresh one and the request retries transparently.
+  static Future<bool> _refresh() =>
+      _refreshFuture ??= _doRefresh().whenComplete(() => _refreshFuture = null);
+
+  static Future<bool> _doRefresh() async {
+    final t = token;
+    if (t == null) return false;
+    try {
+      final r = await _c
+          .post(Uri.parse('$base/app/refresh'),
+              headers: {'authorization': 'Bearer $t'})
+          .timeout(const Duration(seconds: 20));
+      if (r.statusCode != 200) return false;
+      final j = jsonDecode(r.body);
+      if (j is! Map || j['token'] is! String) return false;
+      token = j['token'] as String;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('token', token!);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> forceLogout() async {
+    token = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('token');
+    final nav = navKey.currentState;
+    if (nav != null) {
+      nav.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const ActivateScreen()),
+          (_) => false);
+      final ctx = navKey.currentContext;
+      if (ctx != null) {
+        ScaffoldMessenger.of(ctx)
+            .showSnackBar(SnackBar(content: Text(T.s('session_expired'))));
+      }
+    }
+  }
+
+  static Future<dynamic> call(String method, String path,
+      {Object? body, bool auth = true, bool retried401 = false}) async {
+    final uri = Uri.parse('$base/$path');
+    final b = body == null ? null : jsonEncode(body);
+    Future<http.Response> send() {
+      final headers = <String, String>{'content-type': 'application/json'};
+      if (auth && token != null) headers['authorization'] = 'Bearer $token';
+
+      switch (method) {
+        case 'GET':
+          return _c.get(uri, headers: headers);
+        case 'POST':
+          return _c.post(uri, headers: headers, body: b);
+        case 'PUT':
+          return _c.put(uri, headers: headers, body: b);
+        case 'PATCH':
+          return _c.patch(uri, headers: headers, body: b);
+        case 'DELETE':
+          return _c.delete(uri, headers: headers, body: b);
+        default:
+          throw Exception('bad method');
+      }
+    }
+
+    http.Response r;
+    try {
+      r = await send().timeout(const Duration(seconds: 20));
+    } catch (_) {
+      if (method != 'GET') rethrow;
+      // One retry for reads: a dropped keep-alive connection must not fail
+      // the screen.
+      r = await send().timeout(const Duration(seconds: 20));
+    }
+    if (r.statusCode == 401 && auth && token != null && !retried401) {
+      if (await _refresh()) {
+        return call(method, path, body: body, auth: auth, retried401: true);
+      }
+      await forceLogout();
+      throw ApiError('UNAUTHENTICATED');
+    }
+    final j = r.body.isEmpty ? {} : jsonDecode(r.body);
+    if (r.statusCode >= 400) {
+      throw ApiError(j is Map ? (j['error'] ?? 'ERROR') : 'ERROR');
+    }
+    return j;
+  }
+}
+
+class ApiError implements Exception {
+  final String code;
+  ApiError(this.code);
+  @override
+  String toString() => code;
+}

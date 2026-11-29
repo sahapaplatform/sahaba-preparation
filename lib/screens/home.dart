@@ -1,0 +1,84 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../i18n.dart';
+import 'orders.dart';
+import 'items.dart';
+import 'hours.dart';
+import 'settings.dart';
+
+// ===================== home =====================
+
+class HomeScreen extends StatefulWidget {
+  final String restaurantName;
+  final List<dynamic>? cachedOrders;
+  const HomeScreen(
+      {super.key, required this.restaurantName, this.cachedOrders});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int tab = 0;
+  late final List<Widget> pages;
+
+  @override
+  void initState() {
+    super.initState();
+    pages = [
+      OrdersScreen(cachedOrders: widget.cachedOrders),
+      const ItemsScreen(),
+      const HoursScreen(),
+      SettingsScreen(restaurantName: widget.restaurantName),
+    ];
+    // One-time per install: point the kitchen at the two system switches the
+    // alarm depends on (notification permission, battery exemption).
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('alerts_setup_prompted') == true || !mounted) return;
+      await prefs.setBool('alerts_setup_prompted', true);
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(T.s('setup_alerts_title')),
+          content: Text(T.s('setup_alerts_body')),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(T.s('later'))),
+            FilledButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  setState(() => tab = 3);
+                },
+                child: Text(T.s('setup_now'))),
+          ],
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      // IndexedStack keeps every tab alive: no refetch or lost scroll on
+      // tab switches.
+      body: IndexedStack(index: tab, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (i) => setState(() => tab = i),
+        destinations: [
+          NavigationDestination(
+              icon: const Icon(Icons.receipt_long), label: T.s('orders')),
+          NavigationDestination(
+              icon: const Icon(Icons.fastfood), label: T.s('items')),
+          NavigationDestination(
+              icon: const Icon(Icons.schedule), label: T.s('hours')),
+          NavigationDestination(
+              icon: const Icon(Icons.settings), label: T.s('settings')),
+        ],
+      ),
+    );
+  }
+}
