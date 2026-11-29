@@ -231,17 +231,64 @@ const ordersChannel = AndroidNotificationChannel(
   showBadge: true,
 );
 
+// The alarm keeps ringing until the order is opened: Android plays a channel
+// sound once, so we replay the notification every few seconds.
+Timer? alarmTimer;
+
+NotificationDetails orderAlarmDetails() => NotificationDetails(
+      android: AndroidNotificationDetails(
+        ordersChannel.id,
+        ordersChannel.name,
+        channelDescription: ordersChannel.description,
+        importance: Importance.max,
+        priority: Priority.max,
+        playSound: true,
+        sound: const RawResourceAndroidNotificationSound('order_alarm'),
+        fullScreenIntent: true,
+        category: AndroidNotificationCategory.alarm,
+        visibility: NotificationVisibility.public,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        ticker: 'طلب جديد',
+      ),
+    );
+
+Future<void> ringOrderAlarm(String title, String body,
+    {int id = 424242, int repeats = 8}) async {
+  alarmTimer?.cancel();
+  await flutterLocalNotifications.show(id, title, body, orderAlarmDetails());
+  var left = repeats;
+  alarmTimer = Timer.periodic(const Duration(seconds: 4), (t) async {
+    if (left-- <= 0) {
+      t.cancel();
+      return;
+    }
+    await flutterLocalNotifications.show(id, title, body, orderAlarmDetails());
+  });
+}
+
+Future<void> stopOrderAlarm() async {
+  alarmTimer?.cancel();
+  alarmTimer = null;
+  await flutterLocalNotifications.cancel(424242);
+}
+
 Future<void> setupPush() async {
   await Firebase.initializeApp();
   const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
   await flutterLocalNotifications.initialize(
     const InitializationSettings(android: androidInit),
-    onDidReceiveNotificationResponse: (_) => orderEvents.add(null),
+    onDidReceiveNotificationResponse: (_) {
+      stopOrderAlarm();
+      orderEvents.add(null);
+    },
   );
-  await flutterLocalNotifications
+  final android = flutterLocalNotifications
       .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>()
-      ?.createNotificationChannel(ordersChannel);
+          AndroidFlutterLocalNotificationsPlugin>();
+  // Android remembers a channel's sound, so an updated alarm file only takes
+  // effect when the channel is recreated.
+  await android?.deleteNotificationChannel(ordersChannel.id);
+  await android?.createNotificationChannel(ordersChannel);
   final fm = FirebaseMessaging.instance;
   final perm = await fm.requestPermission(alert: true, badge: true, sound: true);
   if (perm.authorizationStatus != AuthorizationStatus.authorized) {
@@ -250,28 +297,7 @@ Future<void> setupPush() async {
   FirebaseMessaging.onMessage.listen((m) async {
     orderEvents.add(null);
     final n = m.notification;
-    if (n != null) {
-      await flutterLocalNotifications.show(
-        m.hashCode,
-        n.title,
-        n.body,
-        NotificationDetails(
-          android: AndroidNotificationDetails(
-            ordersChannel.id,
-            ordersChannel.name,
-            channelDescription: ordersChannel.description,
-            importance: Importance.max,
-            priority: Priority.max,
-            playSound: true,
-            sound: const RawResourceAndroidNotificationSound('order_alarm'),
-            fullScreenIntent: true,
-            category: AndroidNotificationCategory.alarm,
-            visibility: NotificationVisibility.public,
-            audioAttributesUsage: AudioAttributesUsage.alarm,
-          ),
-        ),
-      );
-    }
+    await ringOrderAlarm(n?.title ?? 'طلب جديد', n?.body ?? 'وصلك طلب جديد');
   });
   FirebaseMessaging.onMessageOpenedApp.listen((m) => orderEvents.add(null));
 }
@@ -1187,27 +1213,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: const Text('تجربة صوت الإنذار'),
           subtitle: const Text('بيشغل الإنذار محليًا من غير ما يوصل طلب'),
           onTap: () async {
-            await flutterLocalNotifications.show(
-              999999,
-              'طلب جديد #تجربة',
-              'لو سمعت الصوت ده، القناة سليمة',
-              NotificationDetails(
-                android: AndroidNotificationDetails(
-                  ordersChannel.id,
-                  ordersChannel.name,
-                  channelDescription: ordersChannel.description,
-                  importance: Importance.max,
-                  priority: Priority.max,
-                  playSound: true,
-                  sound: const RawResourceAndroidNotificationSound(
-                      'order_alarm'),
-                  fullScreenIntent: true,
-                  category: AndroidNotificationCategory.alarm,
-                  visibility: NotificationVisibility.public,
-                  audioAttributesUsage: AudioAttributesUsage.alarm,
-                ),
-              ),
-            );
+            await ringOrderAlarm('طلب جديد #تجربة',
+                'الإنذار بيفضل يرن لحد ما تفتح الطلب', id: 999999, repeats: 8);
           },
         ),
         ListTile(
