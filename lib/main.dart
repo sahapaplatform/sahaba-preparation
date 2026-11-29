@@ -98,6 +98,14 @@ class T {
       'method_wallet': 'محفظة',
       'time': 'الوقت',
       'session_expired': 'انتهت الجلسة، فعّل التطبيق من جديد',
+      'back': 'رجوع',
+      'confirm_cancel': 'تأكيد الإلغاء',
+      'push_status_title': 'حالة تسجيل الإشعارات',
+      'push_status_none': 'لسه ما اتسجلش',
+      'alarm_test': 'تجربة صوت الإنذار',
+      'alarm_test_sub': 'بيشغل الإنذار محليًا من غير ما يوصل طلب',
+      'alarm_test_title': 'طلب جديد #تجربة',
+      'alarm_test_body': 'الإنذار بيفضل يرن لحد ما تفتح الطلب',
     },
     'en': {
       'app_name': 'Menue — Restaurant Orders',
@@ -177,6 +185,14 @@ class T {
       'method_wallet': 'Wallet',
       'time': 'Time',
       'session_expired': 'Session expired, activate the app again',
+      'back': 'Back',
+      'confirm_cancel': 'Confirm cancellation',
+      'push_status_title': 'Push registration status',
+      'push_status_none': 'Not registered yet',
+      'alarm_test': 'Test alarm sound',
+      'alarm_test_sub': 'Plays the alarm locally without an order',
+      'alarm_test_title': 'Test order #demo',
+      'alarm_test_body': 'The alarm keeps ringing until the order is opened',
     },
   };
   static String s(String k) => _m[lang]?[k] ?? k;
@@ -228,6 +244,11 @@ class Api {
       nav.pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => const ActivateScreen()),
           (_) => false);
+      final ctx = navKey.currentContext;
+      if (ctx != null) {
+        ScaffoldMessenger.of(ctx)
+            .showSnackBar(SnackBar(content: Text(T.s('session_expired'))));
+      }
     }
   }
 
@@ -325,8 +346,9 @@ NotificationDetails orderAlarmDetails() => NotificationDetails(
       ),
     );
 
+// ~60 seconds of ringing: a busy kitchen can miss the first rounds.
 Future<void> ringOrderAlarm(String title, String body,
-    {int id = 424242, int repeats = 8}) async {
+    {int id = 424242, int repeats = 15}) async {
   alarmTimer?.cancel();
   await flutterLocalNotifications.show(id, title, body, orderAlarmDetails());
   var left = repeats;
@@ -343,6 +365,7 @@ Future<void> stopOrderAlarm() async {
   alarmTimer?.cancel();
   alarmTimer = null;
   await flutterLocalNotifications.cancel(424242);
+  await flutterLocalNotifications.cancel(999999);
 }
 
 Future<void> setupPush() async {
@@ -410,8 +433,20 @@ Future<void> main() async {
   langNotifier.value = T.lang;
   Api.token = prefs.getString('token');
   String? rname = prefs.getString('restaurant_name');
+  // Last known orders paint instantly; the network refresh follows behind.
+  List<dynamic>? cachedOrders;
+  final raw = prefs.getString('orders_cache');
+  if (raw != null) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) cachedOrders = decoded;
+    } catch (_) {}
+  }
   // First frame must not wait on Firebase/network: push setup runs behind.
-  runApp(MenueApp(activated: Api.token != null, restaurantName: rname));
+  runApp(MenueApp(
+      activated: Api.token != null,
+      restaurantName: rname,
+      cachedOrders: cachedOrders));
   unawaited(() async {
     try {
       await setupPush();
@@ -428,7 +463,12 @@ Future<void> main() async {
 class MenueApp extends StatelessWidget {
   final bool activated;
   final String? restaurantName;
-  const MenueApp({super.key, required this.activated, this.restaurantName});
+  final List<dynamic>? cachedOrders;
+  const MenueApp(
+      {super.key,
+      required this.activated,
+      this.restaurantName,
+      this.cachedOrders});
 
   @override
   Widget build(BuildContext context) {
@@ -449,7 +489,9 @@ class MenueApp extends StatelessWidget {
         fontFamily: 'sans',
       ),
         home: activated
-            ? HomeScreen(restaurantName: restaurantName ?? '')
+            ? HomeScreen(
+                restaurantName: restaurantName ?? '',
+                cachedOrders: cachedOrders)
             : const ActivateScreen(),
       ),
     );
@@ -470,6 +512,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
   String? error;
 
   Future<void> doActivate() async {
+    if (busy) return;
     setState(() {
       busy = true;
       error = null;
@@ -553,23 +596,34 @@ class _ActivateScreenState extends State<ActivateScreen> {
 
 class HomeScreen extends StatefulWidget {
   final String restaurantName;
-  const HomeScreen({super.key, required this.restaurantName});
+  final List<dynamic>? cachedOrders;
+  const HomeScreen(
+      {super.key, required this.restaurantName, this.cachedOrders});
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
   int tab = 0;
+  late final List<Widget> pages;
+
   @override
-  Widget build(BuildContext context) {
-    final pages = [
-      const OrdersScreen(),
+  void initState() {
+    super.initState();
+    pages = [
+      OrdersScreen(cachedOrders: widget.cachedOrders),
       const ItemsScreen(),
       const HoursScreen(),
       SettingsScreen(restaurantName: widget.restaurantName),
     ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      body: pages[tab],
+      // IndexedStack keeps every tab alive: no refetch or lost scroll on
+      // tab switches.
+      body: IndexedStack(index: tab, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
@@ -603,16 +657,17 @@ const statusKeys = [
 String stLabel(String s) => T.s('st_$s');
 
 class OrdersScreen extends StatefulWidget {
-  const OrdersScreen({super.key});
+  final List<dynamic>? cachedOrders;
+  const OrdersScreen({super.key, this.cachedOrders});
   @override
   State<OrdersScreen> createState() => OrdersScreenState();
 }
 
 class OrdersScreenState extends State<OrdersScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late TabController tabs;
-  List<dynamic> orders = [];
-  bool loading = true;
+  late List<dynamic> orders;
+  late bool loading;
   bool failed = false;
   Timer? poll;
   StreamSubscription? sub;
@@ -628,17 +683,29 @@ class OrdersScreenState extends State<OrdersScreen>
   void initState() {
     super.initState();
     tabs = TabController(length: 4, vsync: this);
-    load();
+    // Cached orders paint in the first frame; the refresh replaces them.
+    orders = widget.cachedOrders ?? [];
+    loading = widget.cachedOrders == null;
+    WidgetsBinding.instance.addObserver(this);
+    load(quiet: widget.cachedOrders != null);
     poll = Timer.periodic(const Duration(seconds: 20), (_) => load(quiet: true));
     sub = orderEvents.stream.listen((_) => load(quiet: true));
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     poll?.cancel();
     sub?.cancel();
     tabs.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Returning to the app (icon or tray) always refreshes, so an order that
+    // arrived while backgrounded shows at once instead of waiting for a poll.
+    if (state == AppLifecycleState.resumed) load(quiet: true);
   }
 
   Future<void> load({bool quiet = false}) async {
@@ -654,6 +721,10 @@ class OrdersScreenState extends State<OrdersScreen>
         loading = false;
         failed = false;
       });
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('orders_cache', jsonEncode(orders));
+      } catch (_) {}
     } catch (_) {
       if (!mounted) return;
       // A failed background refresh keeps showing the last good list; only
@@ -774,11 +845,15 @@ class OrderCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: ListTile(
-        onTap: () => showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          builder: (_) => OrderSheet(o: o, onAct: onAct, onChanged: onChanged),
-        ),
+        onTap: () {
+          // Opening the order means the kitchen saw it: stop the alarm.
+          stopOrderAlarm();
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => OrderSheet(o: o, onAct: onAct, onChanged: onChanged),
+          );
+        },
         title: Row(children: [
           Text('#${o['order_number']}',
               style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -836,10 +911,11 @@ class _OrderSheetState extends State<OrderSheet> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text(T.s('cancel'))),
+              child: Text(T.s('back'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(T.s('confirm'))),
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              child: Text(T.s('confirm_cancel'))),
         ],
       ),
     );
@@ -1106,6 +1182,8 @@ class ItemsScreen extends StatefulWidget {
 class _ItemsScreenState extends State<ItemsScreen> {
   List<dynamic> items = [];
   bool loading = true;
+  bool failed = false;
+  final toggling = <dynamic>{};
 
   @override
   void initState() {
@@ -1120,24 +1198,35 @@ class _ItemsScreenState extends State<ItemsScreen> {
         setState(() {
           items = j['items'] ?? [];
           loading = false;
+          failed = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => loading = false);
+      if (mounted) {
+        setState(() {
+          loading = false;
+          failed = true;
+        });
+      }
     }
   }
 
   Future<void> toggle(dynamic it, bool v) async {
+    // One in-flight change per item: rapid flips must not race two PATCHes.
+    if (toggling.contains(it['id'])) return;
+    toggling.add(it['id']);
     setState(() => it['is_available'] = v);
     try {
       await Api.call('PATCH', 'app/items/${it['id']}',
           body: {'is_available': v});
     } catch (_) {
-      setState(() => it['is_available'] = !v);
       if (mounted) {
+        setState(() => it['is_available'] = !v);
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(T.s('error'))));
       }
+    } finally {
+      toggling.remove(it['id']);
     }
   }
 
@@ -1151,7 +1240,18 @@ class _ItemsScreenState extends State<ItemsScreen> {
       appBar: AppBar(title: Text(T.s('items'))),
       body: loading
           ? const Center(child: CircularProgressIndicator())
-          : items.isEmpty
+          : failed
+              ? Center(
+                  child: TextButton(
+                      onPressed: () {
+                        setState(() {
+                          loading = true;
+                          failed = false;
+                        });
+                        load();
+                      },
+                      child: Text(T.s('retry'))))
+              : items.isEmpty
               ? Center(child: Text(T.s('items_empty')))
               : RefreshIndicator(
                   onRefresh: load,
@@ -1195,8 +1295,18 @@ class _HoursScreenState extends State<HoursScreen> {
     'السبت'
   ];
   static const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  List<Map<String, dynamic>> hours = [];
+  // Defaults mean the screen can never index an empty list after a failed
+  // load (used to crash with RangeError offline).
+  List<Map<String, dynamic>> hours = List.generate(
+      7,
+      (d) => {
+            'day_of_week': d,
+            'is_closed': false,
+            'opens_at': '10:00',
+            'closes_at': '23:59',
+          });
   bool loading = true;
+  bool failed = false;
   bool saving = false;
 
   @override
@@ -1211,6 +1321,7 @@ class _HoursScreenState extends State<HoursScreen> {
       final got = {
         for (final h in (j['hours'] as List)) h['day_of_week'] as int: h
       };
+      if (!mounted) return;
       setState(() {
         hours = List.generate(
             7,
@@ -1221,9 +1332,15 @@ class _HoursScreenState extends State<HoursScreen> {
                   'closes_at': (got[d]?['closes_at'] ?? '23:59').toString(),
                 });
         loading = false;
+        failed = false;
       });
     } catch (_) {
-      if (mounted) setState(() => loading = false);
+      if (mounted) {
+        setState(() {
+          loading = false;
+          failed = true;
+        });
+      }
     }
   }
 
@@ -1274,7 +1391,18 @@ class _HoursScreenState extends State<HoursScreen> {
       appBar: AppBar(title: Text(T.s('hours'))),
       body: loading
           ? const Center(child: CircularProgressIndicator())
-          : ListView(children: [
+          : failed
+              ? Center(
+                  child: TextButton(
+                      onPressed: () {
+                        setState(() {
+                          loading = true;
+                          failed = false;
+                        });
+                        load();
+                      },
+                      child: Text(T.s('retry'))))
+              : ListView(children: [
               for (var d = 0; d < 7; d++)
                 ListTile(
                   title: Text(days[d]),
@@ -1401,27 +1529,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 8),
         ListTile(
           leading: const Icon(Icons.sync),
-          title: const Text('حالة تسجيل الإشعارات'),
+          title: Text(T.s('push_status_title')),
           subtitle: FutureBuilder<String?>(
             future: SharedPreferences.getInstance()
-                .then((p) => p.getString('push_status') ?? 'لسه ما اتسجلش'),
+                .then((p) => p.getString('push_status') ?? T.s('push_status_none')),
             builder: (_, snap) => Text(snap.data ?? '...'),
           ),
           onTap: () async {
+            // Re-register, then refresh this tile in place (pushReplacement
+            // used to replace the whole HomeScreen and strand the user).
             await registerPushToken();
-            if (!mounted) return;
-            Navigator.of(context).pushReplacement(MaterialPageRoute(
-                builder: (_) =>
-                    SettingsScreen(restaurantName: widget.restaurantName)));
+            if (mounted) setState(() {});
           },
         ),
         ListTile(
           leading: const Icon(Icons.volume_up),
-          title: const Text('تجربة صوت الإنذار'),
-          subtitle: const Text('بيشغل الإنذار محليًا من غير ما يوصل طلب'),
+          title: Text(T.s('alarm_test')),
+          subtitle: Text(T.s('alarm_test_sub')),
           onTap: () async {
-            await ringOrderAlarm('طلب جديد #تجربة',
-                'الإنذار بيفضل يرن لحد ما تفتح الطلب', id: 999999, repeats: 8);
+            await ringOrderAlarm(T.s('alarm_test_title'),
+                T.s('alarm_test_body'),
+                id: 999999, repeats: 15);
           },
         ),
         ListTile(
