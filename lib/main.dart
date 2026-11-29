@@ -171,6 +171,9 @@ class Api {
   static const base =
       'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/api';
   static String? token;
+  // One shared client: connections stay open (keep-alive), so requests after
+  // the first skip the TCP+TLS handshake.
+  static final http.Client _c = http.Client();
 
   static Future<dynamic> call(String method, String path,
       {Object? body, bool auth = true}) async {
@@ -178,25 +181,31 @@ class Api {
     final headers = <String, String>{'content-type': 'application/json'};
     if (auth && token != null) headers['authorization'] = 'Bearer $token';
     final b = body == null ? null : jsonEncode(body);
+    Future<http.Response> send() {
+      switch (method) {
+        case 'GET':
+          return _c.get(uri, headers: headers);
+        case 'POST':
+          return _c.post(uri, headers: headers, body: b);
+        case 'PUT':
+          return _c.put(uri, headers: headers, body: b);
+        case 'PATCH':
+          return _c.patch(uri, headers: headers, body: b);
+        case 'DELETE':
+          return _c.delete(uri, headers: headers, body: b);
+        default:
+          throw Exception('bad method');
+      }
+    }
+
     http.Response r;
-    switch (method) {
-      case 'GET':
-        r = await http.get(uri, headers: headers);
-        break;
-      case 'POST':
-        r = await http.post(uri, headers: headers, body: b);
-        break;
-      case 'PUT':
-        r = await http.put(uri, headers: headers, body: b);
-        break;
-      case 'PATCH':
-        r = await http.patch(uri, headers: headers, body: b);
-        break;
-      case 'DELETE':
-        r = await http.delete(uri, headers: headers, body: b);
-        break;
-      default:
-        throw Exception('bad method');
+    try {
+      r = await send().timeout(const Duration(seconds: 20));
+    } catch (_) {
+      if (method != 'GET') rethrow;
+      // One retry for reads: a dropped keep-alive connection must not fail
+      // the screen.
+      r = await send().timeout(const Duration(seconds: 20));
     }
     final j = r.body.isEmpty ? {} : jsonDecode(r.body);
     if (r.statusCode >= 400) {
@@ -336,14 +345,19 @@ Future<void> main() async {
   T.lang = prefs.getString('lang') ?? 'ar';
   Api.token = prefs.getString('token');
   String? rname = prefs.getString('restaurant_name');
-  try {
-    await setupPush();
-  } catch (_) {}
-  if (Api.token != null) {
-    // re-register on every start so a failed first attempt heals itself
-    await registerPushToken();
-  }
+  // First frame must not wait on Firebase/network: push setup runs behind.
   runApp(MenueApp(activated: Api.token != null, restaurantName: rname));
+  unawaited(() async {
+    try {
+      await setupPush();
+    } catch (_) {}
+    if (Api.token != null) {
+      // re-register on every start so a failed first attempt heals itself
+      try {
+        await registerPushToken();
+      } catch (_) {}
+    }
+  }());
 }
 
 class MenueApp extends StatelessWidget {
@@ -402,7 +416,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
           'restaurant_name', j['restaurant']?['name'] ?? '');
       await prefs.setString(
           'restaurant_slug', j['restaurant']?['slug'] ?? '');
-      await registerPushToken();
+      unawaited(registerPushToken());
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(
           builder: (_) =>
@@ -574,21 +588,42 @@ class OrdersScreenState extends State<OrdersScreen>
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() {
-        loading = false;
-        failed = true;
-      });
+      // A failed background refresh keeps showing the last good list; only
+      // the first load or an explicit refresh may blank the screen.
+      if (!quiet || orders.isEmpty) {
+        setState(() {
+          loading = false;
+          failed = true;
+        });
+      }
     }
   }
 
   Future<void> act(String id, String action, {String? reason}) async {
-    if (action == 'cash') {
-      await Api.call('PATCH', 'app/orders/$id/cash-collected');
-    } else {
-      await Api.call('PATCH', 'app/orders/$id/status',
-          body: {'status': action, if (reason != null) 'reason': reason});
+    final i = orders.indexWhere((x) => x['id'] == id);
+    Map<String, dynamic>? before;
+    if (i >= 0) {
+      before = Map<String, dynamic>.from(orders[i] as Map);
+      setState(() {
+        if (action == 'cash') {
+          orders[i]['payment_status'] = 'paid';
+        } else {
+          orders[i]['status'] = action;
+        }
+      });
     }
-    await load(quiet: true);
+    try {
+      if (action == 'cash') {
+        await Api.call('PATCH', 'app/orders/$id/cash-collected');
+      } else {
+        await Api.call('PATCH', 'app/orders/$id/status',
+            body: {'status': action, if (reason != null) 'reason': reason});
+      }
+      unawaited(load(quiet: true));
+    } catch (_) {
+      if (i >= 0 && mounted) setState(() => orders[i] = before);
+      rethrow;
+    }
   }
 
   @override
@@ -710,17 +745,16 @@ class _OrderSheetState extends State<OrderSheet> {
   bool busy = false;
 
   Future<void> doAct(String action, {String? reason}) async {
-    setState(() => busy = true);
+    // The list updates optimistically, so the sheet can close at once.
+    Navigator.of(context).pop();
     try {
       await widget.onAct(widget.o['id'], action, reason: reason);
-      if (mounted) Navigator.of(context).pop();
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
+      final ctx = navKey.currentContext;
+      if (ctx != null) {
+        ScaffoldMessenger.of(ctx)
             .showSnackBar(SnackBar(content: Text(T.s('error'))));
       }
-    } finally {
-      if (mounted) setState(() => busy = false);
     }
   }
 
