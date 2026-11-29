@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../push.dart';
+import '../theme.dart';
 
 // ===================== orders =====================
 
@@ -358,7 +359,7 @@ class _OrderSheetState extends State<OrderSheet> {
             style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0E7A3D))));
+                color: kBrand)));
     Widget row2(String l, String v, {bool bold = false}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(children: [
@@ -464,7 +465,7 @@ class _OrderSheetState extends State<OrderSheet> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0x1A0E7A3D),
+                          color: kBrandSoft,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text('${it['quantity']}×',
