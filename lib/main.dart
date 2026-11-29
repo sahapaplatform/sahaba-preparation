@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -106,6 +107,10 @@ class T {
       'alarm_test_sub': 'بيشغل الإنذار محليًا من غير ما يوصل طلب',
       'alarm_test_title': 'طلب جديد #تجربة',
       'alarm_test_body': 'الإنذار بيفضل يرن لحد ما تفتح الطلب',
+      'setup_alerts_title': 'تنبيهات الطلبات',
+      'setup_alerts_body': 'عشان الإنذار يرن بصوت عالي حتى والتطبيق مقفول: فعّل الإشعارات واستثنِ التطبيق من توفير البطارية. الخطوتين موجودين في الإعدادات.',
+      'setup_now': 'افتح الإعدادات',
+      'later': 'لاحقًا',
     },
     'en': {
       'app_name': 'Menue — Restaurant Orders',
@@ -193,6 +198,10 @@ class T {
       'alarm_test_sub': 'Plays the alarm locally without an order',
       'alarm_test_title': 'Test order #demo',
       'alarm_test_body': 'The alarm keeps ringing until the order is opened',
+      'setup_alerts_title': 'Order alerts',
+      'setup_alerts_body': 'To make the alarm ring loudly even with the app closed: allow notifications and exempt the app from battery optimization. Both switches are in Settings.',
+      'setup_now': 'Open settings',
+      'later': 'Later',
     },
   };
   static String s(String k) => _m[lang]?[k] ?? k;
@@ -313,6 +322,22 @@ final flutterLocalNotifications = FlutterLocalNotificationsPlugin();
 final navKey = GlobalKey<NavigatorState>();
 final orderEvents = StreamController<void>.broadcast();
 
+// Orders the alarm is currently ringing for (foreground isolate). The alarm
+// for order A must never be silenced by opening order B.
+final ringingOrders = <String>{};
+
+// Stable per-order notification id (Dart's String.hashCode changes between
+// runs, so it can't key a notification).
+int notifIdFor(String? orderId) {
+  if (orderId == null || orderId.isEmpty) return 424242;
+  var h = 0x811c9dc5;
+  for (final c in orderId.codeUnits) {
+    h ^= c;
+    h = (h * 0x01000193) & 0x7fffffff;
+  }
+  return h;
+}
+
 const ordersChannel = AndroidNotificationChannel(
   'orders_alarm',
   'طلبات جديدة',
@@ -343,38 +368,82 @@ NotificationDetails orderAlarmDetails() => NotificationDetails(
         visibility: NotificationVisibility.public,
         audioAttributesUsage: AudioAttributesUsage.alarm,
         ticker: 'طلب جديد',
+        // FLAG_INSISTENT: the alarm sound loops until the notification is
+        // opened or cancelled. This is what rings when the app is killed.
+        additionalFlags: Int32List.fromList([4]),
       ),
     );
 
-// ~60 seconds of ringing: a busy kitchen can miss the first rounds.
+// ~60 seconds of replay on top of FLAG_INSISTENT (some OEMs ignore the
+// flag): a busy kitchen can miss the first rounds.
 Future<void> ringOrderAlarm(String title, String body,
-    {int id = 424242, int repeats = 15}) async {
+    {int id = 424242, int repeats = 15, String payload = ''}) async {
   alarmTimer?.cancel();
-  await flutterLocalNotifications.show(id, title, body, orderAlarmDetails());
+  await flutterLocalNotifications.show(id, title, body, orderAlarmDetails(),
+      payload: payload);
   var left = repeats;
   alarmTimer = Timer.periodic(const Duration(seconds: 4), (t) async {
     if (left-- <= 0) {
       t.cancel();
       return;
     }
-    await flutterLocalNotifications.show(id, title, body, orderAlarmDetails());
+    await flutterLocalNotifications.show(id, title, body, orderAlarmDetails(),
+        payload: payload);
   });
 }
 
 Future<void> stopOrderAlarm() async {
   alarmTimer?.cancel();
   alarmTimer = null;
-  await flutterLocalNotifications.cancel(424242);
-  await flutterLocalNotifications.cancel(999999);
+  ringingOrders.clear();
+  await flutterLocalNotifications.cancelAll();
+}
+
+// Stops the alarm for ONE order only; other new orders keep ringing.
+Future<void> stopOrderAlarmFor(String? orderId) async {
+  if (orderId != null && orderId.isNotEmpty) ringingOrders.remove(orderId);
+  await flutterLocalNotifications.cancel(notifIdFor(orderId));
+  if (ringingOrders.isEmpty) {
+    alarmTimer?.cancel();
+    alarmTimer = null;
+  }
+}
+
+// Runs in a separate isolate when the app is backgrounded or killed (the
+// backend sends data-only messages so this always fires). Posts the loud
+// insistent alarm notification directly.
+@pragma('vm:entry-point')
+Future<void> fcmBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp();
+  final d = message.data;
+  final oid = d['order_id'] as String?;
+  final plugin = FlutterLocalNotificationsPlugin();
+  await plugin.initialize(const InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+  await plugin.show(
+    notifIdFor(oid),
+    d['title'] ?? 'طلب جديد',
+    d['body'] ?? 'وصلك طلب جديد',
+    orderAlarmDetails(),
+    payload: oid ?? '',
+  );
 }
 
 Future<void> setupPush() async {
   await Firebase.initializeApp();
+  FirebaseMessaging.onBackgroundMessage(fcmBackgroundHandler);
   const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
   await flutterLocalNotifications.initialize(
     const InitializationSettings(android: androidInit),
-    onDidReceiveNotificationResponse: (_) {
-      stopOrderAlarm();
+    onDidReceiveNotificationResponse: (res) {
+      // Tapping an alarm notification stops that order's alarm only.
+      if (res.id != null) flutterLocalNotifications.cancel(res.id!);
+      final p = res.payload;
+      if (p != null && p.isNotEmpty) ringingOrders.remove(p);
+      if (ringingOrders.isEmpty) {
+        alarmTimer?.cancel();
+        alarmTimer = null;
+      }
       orderEvents.add(null);
     },
   );
@@ -392,8 +461,13 @@ Future<void> setupPush() async {
   }
   FirebaseMessaging.onMessage.listen((m) async {
     orderEvents.add(null);
-    final n = m.notification;
-    await ringOrderAlarm(n?.title ?? 'طلب جديد', n?.body ?? 'وصلك طلب جديد');
+    // Messages are data-only (so the killed-app handler also fires); the
+    // title/body arrive in data.
+    final d = m.data;
+    final oid = d['order_id'] as String?;
+    if (oid != null && oid.isNotEmpty) ringingOrders.add(oid);
+    await ringOrderAlarm(d['title'] ?? 'طلب جديد', d['body'] ?? 'وصلك طلب جديد',
+        id: notifIdFor(oid), payload: oid ?? '');
   });
   FirebaseMessaging.onMessageOpenedApp.listen((m) => orderEvents.add(null));
 }
@@ -616,6 +690,32 @@ class _HomeScreenState extends State<HomeScreen> {
       const HoursScreen(),
       SettingsScreen(restaurantName: widget.restaurantName),
     ];
+    // One-time per install: point the kitchen at the two system switches the
+    // alarm depends on (notification permission, battery exemption).
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('alerts_setup_prompted') == true || !mounted) return;
+      await prefs.setBool('alerts_setup_prompted', true);
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(T.s('setup_alerts_title')),
+          content: Text(T.s('setup_alerts_body')),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(T.s('later'))),
+            FilledButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  setState(() => tab = 3);
+                },
+                child: Text(T.s('setup_now'))),
+          ],
+        ),
+      );
+    });
   }
 
   @override
@@ -846,8 +946,9 @@ class OrderCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: ListTile(
         onTap: () {
-          // Opening the order means the kitchen saw it: stop the alarm.
-          stopOrderAlarm();
+          // Opening the order means the kitchen saw it: stop THIS order's
+          // alarm only - a newer order keeps ringing.
+          if (o['status'] == 'new') stopOrderAlarmFor('${o['id']}');
           showModalBottomSheet(
             context: context,
             isScrollControlled: true,
@@ -1549,7 +1650,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onTap: () async {
             await ringOrderAlarm(T.s('alarm_test_title'),
                 T.s('alarm_test_body'),
-                id: 999999, repeats: 15);
+                id: 999999, repeats: 15, payload: 'test');
           },
         ),
         ListTile(
