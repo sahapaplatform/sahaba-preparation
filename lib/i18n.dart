@@ -103,6 +103,13 @@ class T {
       'setup_alerts_body': 'عشان الإنذار يرن بصوت عالي حتى والتطبيق مقفول: فعّل الإشعارات واستثنِ التطبيق من توفير البطارية. الخطوتين موجودين في الإعدادات.',
       'setup_now': 'افتح الإعدادات',
       'later': 'لاحقًا',
+      'block_phone': 'حظر الرقم',
+      'unblock_phone': 'فك الحظر',
+      'block_confirm': 'الرقم ده مش هيقدر يطلب من مطعمك تاني. تقدر تفك الحظر في أي وقت.',
+      'blocked_done': 'الرقم اتحظر',
+      'unblocked_done': 'الحظر اتفك',
+      'blocked_list': 'الأرقام المحظورة',
+      'blocked_empty': 'مفيش أرقام محظورة',
     },
     'en': {
       'app_name': 'Menue — Restaurant Orders',
@@ -197,6 +204,13 @@ class T {
       'setup_alerts_body': 'To make the alarm ring loudly even with the app closed: allow notifications and exempt the app from battery optimization. Both switches are in Settings.',
       'setup_now': 'Open settings',
       'later': 'Later',
+      'block_phone': 'Block number',
+      'unblock_phone': 'Unblock',
+      'block_confirm': 'This number will no longer be able to order from your restaurant. You can unblock it anytime.',
+      'blocked_done': 'Number blocked',
+      'unblocked_done': 'Number unblocked',
+      'blocked_list': 'Blocked numbers',
+      'blocked_empty': 'No blocked numbers',
     },
   };
   static String s(String k) => _m[lang]?[k] ?? k;

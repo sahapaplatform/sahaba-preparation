@@ -6,6 +6,7 @@ import 'package:restaurant/i18n.dart' as app;
 import 'package:restaurant/api.dart' as app_api;
 import 'package:restaurant/push.dart' as app_push;
 import 'package:restaurant/main.dart' as app;
+import 'package:restaurant/screens/orders.dart' as app_orders;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +35,7 @@ void main() {
       'confirm_cancel','push_status_title','push_status_none','push_diag_title','notif_blocked',
       'open_settings','alarm_test','alarm_test_sub','alarm_test_title','alarm_test_body',
       'setup_alerts_title','setup_alerts_body','setup_now','later',
+      'block_phone','unblock_phone','block_confirm','blocked_done','unblocked_done','blocked_list','blocked_empty',
     ];
     for (final lang in ['ar', 'en']) {
       app.T.lang = lang;
@@ -96,5 +98,23 @@ void main() {
     // The diagnostic helper must never throw, even before Firebase starts.
     final line = app_push.fcmConfigLine();
     expect(line, isNotEmpty);
+  });
+
+  testWidgets('order details show the block-number button for a valid phone', (tester) async {
+    final o = {
+      'id': 'x', 'order_number': 7, 'status': 'new', 'order_type': 'pickup',
+      'payment_method': 'cash', 'payment_status': 'unpaid', 'customer_name': 'اختبار',
+      'customer_phone': '01055512345', 'items': [], 'subtotal': '10', 'service_fee': '1',
+      'total': '11', 'created_at': DateTime.now().toIso8601String(),
+    };
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: app_orders.OrderSheet(
+            o: o, onAct: (id, a, {reason}) async {}, onChanged: ({bool quiet = false}) async {}),
+      ),
+    ));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(app.T.s('block_phone')), findsOneWidget);
   });
 }
