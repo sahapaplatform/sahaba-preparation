@@ -10,6 +10,7 @@ import '../i18n.dart';
 import '../push.dart';
 import 'activate.dart';
 import 'home.dart';
+import 'blocked_phones.dart';
 
 // ===================== settings / subscription =====================
 
@@ -114,6 +115,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             await registerPushToken(manual: true);
             if (mounted) setState(() {});
           },
+        ),
+        ListTile(
+          leading: const Icon(Icons.block),
+          title: Text(T.s('blocked_list')),
+          onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const BlockedPhonesScreen())),
         ),
         ListTile(
           leading: const Icon(Icons.info_outline),

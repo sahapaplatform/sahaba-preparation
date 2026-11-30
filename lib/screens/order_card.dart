@@ -230,6 +230,9 @@ class _OrderSheetState extends State<OrderSheet> {
                         Text('${o['customer_phone']}',
                             textDirection: TextDirection.ltr),
                       ]),
+                      BlockPhoneButton(
+                          key: ValueKey('${o['customer_phone']}'),
+                          phone: '${o['customer_phone']}'),
                       if (o['order_type'] == 'delivery' &&
                           addressParts.isNotEmpty) ...[
                         const SizedBox(height: 4),
