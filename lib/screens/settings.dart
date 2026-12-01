@@ -23,6 +23,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   Map<String, dynamic>? sub;
+  Map<String, dynamic>? bill;
   bool loading = true;
 
   @override
@@ -45,6 +46,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (_) {
       if (mounted) setState(() => loading = false);
     }
+    try {
+      final b = await Api.call('GET', 'app/billing');
+      if (mounted) setState(() => bill = Map<String, dynamic>.from(b));
+    } catch (_) {}
+  }
+
+  num _n(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
+
+  // Read-only: shown only when there is something to bill (a fee plan or a balance).
+  Widget billingCard() {
+    final b = bill;
+    if (b == null || sub == null) return const SizedBox.shrink();
+    final type = sub!['billing_type'];
+    final balance = _n(b['balance']);
+    final cap = sub!['monthly_order_cap'];
+    final used = (b['subscription'] is Map) ? b['subscription']['orders_used'] : null;
+    if (type == 'flat_monthly' && _n(sub!['monthly_price']) == 0 && balance == 0 && cap == null) {
+      return const SizedBox.shrink();
+    }
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(T.s('billing'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text('${T.s('due_total')}: ${balance.toStringAsFixed(2)} ${T.s('egp')}',
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text('${T.s('due_month')}: ${_n(b['month_total']).toStringAsFixed(2)} ${T.s('egp')}'),
+          Text('${T.s('delivered_month')}: ${b['delivered_orders'] ?? 0}'),
+          if (cap != null) Text('${T.s('cap_usage')}: ${used ?? 0} / $cap'),
+        ]),
+      ),
+    );
   }
 
   String subStatus(String? s) =>
@@ -100,6 +135,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ]),
           ),
         ),
+        billingCard(),
         const SizedBox(height: 8),
         ListTile(
           leading: const Icon(Icons.sync),
