@@ -550,6 +550,22 @@ class _OrderSheetState extends State<OrderSheet> {
                       if (numOf(o['coupon_discount']) != 0)
                         totalRow(T.s('discount'),
                             '-${money(o['coupon_discount'])}'),
+                      // Tax is part of the total but not sent separately:
+                      // show what is left so the lines always add up.
+                      if ((numOf(o['total']) -
+                                  (numOf(o['subtotal']) +
+                                      numOf(o['delivery_fee']) +
+                                      numOf(o['service_fee']) -
+                                      numOf(o['coupon_discount'])))
+                              .abs() >=
+                          0.005)
+                        totalRow(
+                            T.s('tax'),
+                            money(numOf(o['total']) -
+                                (numOf(o['subtotal']) +
+                                    numOf(o['delivery_fee']) +
+                                    numOf(o['service_fee']) -
+                                    numOf(o['coupon_discount'])))),
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 8),
                         child: Divider(height: 1, color: kLine),
