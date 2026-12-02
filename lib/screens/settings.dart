@@ -54,17 +54,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   num _n(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 
-  // Read-only: shown only when there is something to bill (a fee plan or a balance).
+  // Read-only: shown only when there is something to bill (a fee plan, a balance or activity this month).
+  // Positive amounts = the restaurant owes Sahaba, negative = Sahaba owes the restaurant.
   Widget billingCard() {
     final b = bill;
     if (b == null || sub == null) return const SizedBox.shrink();
     final type = sub!['billing_type'];
     final balance = _n(b['balance']);
+    final monthTotal = _n(b['month_total']);
     final cap = sub!['monthly_order_cap'];
     final used = (b['subscription'] is Map) ? b['subscription']['orders_used'] : null;
-    if (type == 'flat_monthly' && _n(sub!['monthly_price']) == 0 && balance == 0 && cap == null) {
+    if (type == 'flat_monthly' && _n(sub!['monthly_price']) == 0 && balance == 0 && monthTotal == 0 && cap == null) {
       return const SizedBox.shrink();
     }
+    final mt = (b['month_totals'] is Map) ? Map<String, dynamic>.from(b['month_totals']) : <String, dynamic>{};
+    num k(List<String> kinds) => kinds.fold<num>(0, (a, e) => a + _n(mt[e]));
+    final rows = <MapEntry<String, num>>[
+      MapEntry(T.s('bd_fees'), k(['commission', 'fixed_fee', 'over_cap_fee', 'subscription_fee', 'min_topup'])),
+      MapEntry(T.s('bd_gateway'), k(['payment_fee'])),
+      MapEntry(T.s('bd_online'), k(['food_credit'])),
+      MapEntry(T.s('bd_discount'), k(['platform_discount'])),
+      MapEntry(T.s('bd_other'), k(['adjustment', 'settlement'])),
+    ].where((e) => e.value != 0).toList();
+
+    String amt(num v) => '${v.abs().toStringAsFixed(2)} ${T.s('egp')}';
+    String dirLabel(num v) => v > 0 ? T.s('owe_sahaba') : v < 0 ? T.s('sahaba_owes') : T.s('settled');
+    Color dirColor(num v) => v > 0 ? const Color(0xFFDC2626) : v < 0 ? kBrand : kMuted;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -76,15 +92,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: const TextStyle(
                     fontSize: 17, fontWeight: FontWeight.w800, color: kInk)),
           ]),
-          const SizedBox(height: 10),
-          Text('${T.s('due_total')}: ${balance.toStringAsFixed(2)} ${T.s('egp')}',
-              style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: balance > 0 ? const Color(0xFFDC2626) : kBrand)),
-          Text('${T.s('due_month')}: ${_n(b['month_total']).toStringAsFixed(2)} ${T.s('egp')}'),
-          Text('${T.s('delivered_month')}: ${b['delivered_orders'] ?? 0}'),
-          if (cap != null) Text('${T.s('cap_usage')}: ${used ?? 0} / $cap'),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: dirColor(balance).withOpacity(0.08),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(dirLabel(balance),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: dirColor(balance))),
+              if (balance != 0) ...[
+                const SizedBox(height: 2),
+                Text(amt(balance),
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: dirColor(balance))),
+              ],
+            ]),
+          ),
+          const SizedBox(height: 12),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text(T.s('month_net'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk)),
+            Text(monthTotal == 0 ? '0.00 ${T.s('egp')}' : '${dirLabel(monthTotal)}: ${amt(monthTotal)}',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: dirColor(monthTotal))),
+          ]),
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Flexible(child: Text(r.key, style: const TextStyle(fontSize: 13, color: kMuted))),
+                Text('${r.value < 0 ? '-' : '+'}${amt(r.value)}',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: r.value < 0 ? kBrand : kInk)),
+              ]),
+            ),
+          const Divider(height: 22),
+          Text('${T.s('delivered_month')}: ${b['delivered_orders'] ?? 0}', style: const TextStyle(fontSize: 13, color: kMuted)),
+          if (cap != null) Text('${T.s('cap_usage')}: ${used ?? 0} / $cap', style: const TextStyle(fontSize: 13, color: kMuted)),
         ]),
       ),
     );
