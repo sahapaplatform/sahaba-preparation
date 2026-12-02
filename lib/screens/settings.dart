@@ -230,6 +230,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
               title: Text(T.s('logout'),
                   style: const TextStyle(color: Color(0xFFDC2626))),
               onTap: () async {
+                // Confirm first: an accidental tap must never log out.
+                final sure = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text(T.s('logout')),
+                    content: Text(T.s('logout_sure')),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: Text(T.s('back'))),
+                      FilledButton(
+                          style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFDC2626)),
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: Text(T.s('logout'))),
+                    ],
+                  ),
+                );
+                if (sure != true) return;
                 await unregisterPushToken();
                 final prefs = await SharedPreferences.getInstance();
                 await prefs.clear();
