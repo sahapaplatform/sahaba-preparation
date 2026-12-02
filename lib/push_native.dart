@@ -148,8 +148,10 @@ Future<void> setupPush() async {
   await android?.deleteNotificationChannel(ordersChannel.id);
   await android?.createNotificationChannel(ordersChannel);
   final fm = FirebaseMessaging.instance;
-  final perm = await fm.requestPermission(alert: true, badge: true, sound: true);
-  if (perm.authorizationStatus != AuthorizationStatus.authorized) {
+  // Permission is NOT requested here: the restaurant is asked only when it
+  // taps the notification step in the setup guide or in Settings.
+  final settings = await fm.getNotificationSettings();
+  if (settings.authorizationStatus == AuthorizationStatus.denied) {
     await setPushStatus('إذن الإشعارات مش متفعل على النظام');
   }
   FirebaseMessaging.onMessage.listen((m) async {
@@ -182,14 +184,12 @@ String fcmConfigLine() {
     final app = o.appId.split(':').last;
     return 'project=${o.projectId} app=$app key=...$tail';
   } catch (e) {
-    return 'Firebase مش متظبط: $e';
+    return 'خدمة الإشعارات مش متظبطة';
   }
 }
 
-String fcmErrorText(Object e) {
-  final s = e.toString().replaceAll('\n', ' ');
-  return s.length > 300 ? '${s.substring(0, 300)}…' : s;
-}
+// Settings shows this line, so it is always a plain Arabic sentence.
+String fcmErrorText(Object e) => 'تعذر الاتصال بخدمة الإشعارات، هنحاول تاني';
 
 bool _tokenRefreshHooked = false;
 
@@ -212,9 +212,9 @@ Future<void> registerPushToken({bool manual = false}) async {
     try {
       final t = await FirebaseMessaging.instance.getToken();
       if (t == null) {
-        last = 'getToken رجع null';
+        last = 'null';
         await setPushStatus(
-            'محاولة ${i + 1}/${waits.length}: مفيش FCM token (null)');
+            'محاولة ${i + 1}/${waits.length}: لسه مفيش تسجيل للإشعارات');
         continue;
       }
       await Api.call('POST', 'app/push-token',
@@ -235,7 +235,7 @@ Future<void> registerPushToken({bool manual = false}) async {
           'محاولة ${i + 1}/${waits.length} فشلت: ${fcmErrorText(e)}');
     }
   }
-  await setPushStatus('فشل التسجيل: ${fcmErrorText(last ?? 'خطأ غير معروف')}');
+  await setPushStatus('فشل التسجيل: ${fcmErrorText(last ?? '')}');
 }
 
 
@@ -258,6 +258,21 @@ Future<void> requestNotifPerm() async {
       .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>()
       ?.requestNotificationsPermission();
+  try {
+    await FirebaseMessaging.instance
+        .requestPermission(alert: true, badge: true, sound: true);
+  } catch (_) {}
+}
+
+// Android 14+: showing the order alarm over the lock screen needs its own
+// switch. Asked only when the restaurant taps the tile.
+Future<void> requestFullScreenPerm() async {
+  try {
+    await flutterLocalNotifications
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.requestFullScreenIntentPermission();
+  } catch (_) {}
 }
 
 // Deletes this device's push token before logout (settings screen).

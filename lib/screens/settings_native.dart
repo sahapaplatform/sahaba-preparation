@@ -82,6 +82,14 @@ List<Widget> nativeSettingsTiles(BuildContext context, void Function() refresh) 
         },
       ),
       ListTile(
+        leading: const Icon(Icons.phonelink_lock),
+        title: Text(T.s('fullscreen')),
+        subtitle: Text(T.s('fullscreen_sub')),
+        onTap: () async {
+          await requestFullScreenPerm();
+        },
+      ),
+      ListTile(
         leading: const Icon(Icons.battery_saver),
         title: Text(T.s('battery')),
         subtitle: Text(T.s('battery_sub')),

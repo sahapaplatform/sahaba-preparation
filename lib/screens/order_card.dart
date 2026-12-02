@@ -109,11 +109,11 @@ class _OrderSheetState extends State<OrderSheet> {
     Navigator.of(context).pop();
     try {
       await widget.onAct(widget.o['id'], action, reason: reason);
-    } catch (_) {
+    } catch (e) {
       final ctx = navKey.currentContext;
       if (ctx != null) {
         ScaffoldMessenger.of(ctx)
-            .showSnackBar(SnackBar(content: Text(T.s('error'))));
+            .showSnackBar(SnackBar(content: Text(T.errOf(e))));
       }
     }
   }
