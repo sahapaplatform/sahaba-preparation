@@ -58,7 +58,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // Positive amounts = the restaurant owes Sahaba, negative = Sahaba owes the restaurant.
   Widget billingCard() {
     final b = bill;
-    if (b == null || sub == null) return const SizedBox.shrink();
+    if (b == null || b['hidden'] == true || sub == null) return const SizedBox.shrink();
     final type = sub!['billing_type'];
     final balance = _n(b['balance']);
     final monthTotal = _n(b['month_total']);
