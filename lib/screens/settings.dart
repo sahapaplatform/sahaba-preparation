@@ -122,8 +122,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               padding: const EdgeInsets.only(top: 6),
               child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Flexible(child: Text(r.key, style: const TextStyle(fontSize: 13, color: kMuted))),
-                Text('${r.value < 0 ? '-' : '+'}${amt(r.value)}',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: r.value < 0 ? kBrand : kInk)),
+                // Store owner's point of view: the ledger is Sahaba's (positive = restaurant owes), so flip the sign here.
+                Text('${r.value < 0 ? '+' : '-'}${amt(r.value)}',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: r.value < 0 ? kBrand : const Color(0xFFDC2626))),
               ]),
             ),
           const Divider(height: 22),
