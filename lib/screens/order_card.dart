@@ -10,11 +10,8 @@ class OrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCash = o['payment_method'] == 'cash';
-    final payLabel = isCash
-        ? (o['payment_status'] == 'paid' ? T.s('paid') : T.s('cash_due'))
-        : T.s('paid');
+    final payLabel = isCash ? T.s('method_cash') : T.s('paid');
     final isNew = o['status'] == 'new';
-    final cashDue = isCash && o['payment_status'] != 'paid';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       child: Card(
@@ -68,14 +65,10 @@ class OrderCard extends StatelessWidget {
                         : T.s('delivery'),
                     style: const TextStyle(fontSize: 13, color: kMuted)),
                 const SizedBox(width: 10),
-                Icon(Icons.payments_outlined,
-                    size: 15, color: cashDue ? statusColor('new') : kMuted),
+                const Icon(Icons.payments_outlined, size: 15, color: kMuted),
                 const SizedBox(width: 4),
                 Text(payLabel,
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: cashDue ? FontWeight.w700 : FontWeight.w400,
-                        color: cashDue ? statusColor('new') : kMuted)),
+                    style: const TextStyle(fontSize: 13, color: kMuted)),
                 const Spacer(),
                 const Icon(Icons.person_outline, size: 15, color: kMuted),
                 const SizedBox(width: 4),
@@ -154,7 +147,6 @@ class _OrderSheetState extends State<OrderSheet> {
         : method == 'wallet'
             ? T.s('method_wallet')
             : T.s('method_card');
-    final isPaid = o['payment_status'] == 'paid';
     final items = (o['items'] as List?) ?? [];
     num numOf(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 
@@ -190,22 +182,6 @@ class _OrderSheetState extends State<OrderSheet> {
           width: double.infinity,
           height: 50,
           child: FilledButton(onPressed: () => doAct(a), child: Text(l)),
-        ));
-      }
-      if (method == 'cash' && !isPaid) {
-        actionButtons.add(SizedBox(
-          width: double.infinity,
-          height: 50,
-          child: FilledButton.tonal(
-              style: FilledButton.styleFrom(
-                  backgroundColor: kBrandSoft,
-                  foregroundColor: kBrand,
-                  textStyle: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w700),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12))),
-              onPressed: () => doAct('cash'),
-              child: Text(T.s('cash_collect'))),
         ));
       }
     }
@@ -484,33 +460,6 @@ class _OrderSheetState extends State<OrderSheet> {
                               style: const TextStyle(
                                   fontSize: 13, fontWeight: FontWeight.w600)),
                           backgroundColor: kBrandTint,
-                          side: BorderSide.none,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(999)),
-                        ),
-                        Chip(
-                          avatar: Icon(
-                              isPaid
-                                  ? Icons.check_circle_outline
-                                  : Icons.schedule,
-                              size: 16,
-                              color:
-                                  isPaid ? kBrand : statusColor('new')),
-                          label: Text(
-                              isPaid
-                                  ? T.s('paid')
-                                  : (method == 'cash'
-                                      ? T.s('cash_due')
-                                      : T.s('pending')),
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: isPaid
-                                      ? kBrand
-                                      : statusColor('new'))),
-                          backgroundColor:
-                              (isPaid ? kBrand : statusColor('new'))
-                                  .withValues(alpha: 0.08),
                           side: BorderSide.none,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(999)),
