@@ -156,44 +156,49 @@ class _OrderSheetState extends State<OrderSheet> {
             : T.s('method_card');
     final isPaid = o['payment_status'] == 'paid';
     final items = (o['items'] as List?) ?? [];
-    final actions = <Widget>[];
-    if (!['delivered', 'cancelled'].contains(status)) {
+
+    // ---- status actions: one clear primary step per status ----
+    final isOpen = !['delivered', 'cancelled'].contains(status);
+    final actionButtons = <Widget>[];
+    if (isOpen) {
+      String? nextAction;
+      String? nextLabel;
       if (status == 'new') {
-        actions.add(FilledButton(
-            onPressed: () => doAct('confirmed'),
-            child: Text(T.s('confirm'))));
+        nextAction = 'confirmed';
+        nextLabel = T.s('confirm');
+      } else if (status == 'confirmed') {
+        nextAction = 'preparing';
+        nextLabel = T.s('start_prep');
+      } else if (status == 'preparing') {
+        nextAction = 'ready';
+        nextLabel = T.s('ready');
+      } else if (status == 'ready') {
+        nextAction =
+            o['order_type'] == 'delivery' ? 'out_for_delivery' : 'delivered';
+        nextLabel = o['order_type'] == 'delivery'
+            ? T.s('out_delivery')
+            : T.s('delivered');
+      } else if (status == 'out_for_delivery') {
+        nextAction = 'delivered';
+        nextLabel = T.s('delivered');
       }
-      if (status == 'confirmed') {
-        actions.add(FilledButton(
-            onPressed: () => doAct('preparing'),
-            child: Text(T.s('start_prep'))));
-      }
-      if (status == 'preparing') {
-        actions.add(FilledButton(
-            onPressed: () => doAct('ready'), child: Text(T.s('ready'))));
-      }
-      if (status == 'ready') {
-        actions.add(FilledButton(
-            onPressed: () => doAct(
-                o['order_type'] == 'delivery' ? 'out_for_delivery' : 'delivered'),
-            child: Text(o['order_type'] == 'delivery'
-                ? T.s('out_delivery')
-                : T.s('delivered'))));
-      }
-      if (status == 'out_for_delivery') {
-        actions.add(FilledButton(
-            onPressed: () => doAct('delivered'),
-            child: Text(T.s('delivered'))));
+      if (nextAction != null) {
+        final a = nextAction;
+        final l = nextLabel!;
+        actionButtons.add(SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: FilledButton(onPressed: () => doAct(a), child: Text(l)),
+        ));
       }
       if (method == 'cash' && !isPaid) {
-        actions.add(FilledButton.tonal(
-            onPressed: () => doAct('cash'),
-            child: Text(T.s('cash_collect'))));
+        actionButtons.add(SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: FilledButton.tonal(
+              onPressed: () => doAct('cash'), child: Text(T.s('cash_collect'))),
+        ));
       }
-      actions.add(TextButton(
-          onPressed: cancelFlow,
-          child:
-              Text(T.s('cancel'), style: const TextStyle(color: Colors.red))));
     }
 
     final addressParts = [
@@ -206,25 +211,115 @@ class _OrderSheetState extends State<OrderSheet> {
     ].where((x) => x != null && '$x'.isNotEmpty).map((x) => '$x').join('، ');
     final customerNotes = '${o['customer_notes'] ?? ''}';
 
-    Widget sec(String t) => Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 6),
-        child: Text(t,
-            style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: kBrand)));
-    Widget row2(String l, String v, {bool bold = false}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(children: [
-          Text(l,
-              style: TextStyle(
-                  fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
-          const Spacer(),
-          Text(v,
-              style: TextStyle(
-                  fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-                  fontSize: bold ? 16 : 14))
-        ]));
+    Widget secHeader(IconData icon, String t) => Padding(
+          padding: const EdgeInsets.only(top: 18, bottom: 8),
+          child: Row(children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                  color: kBrandSoft, borderRadius: BorderRadius.circular(9)),
+              child: Icon(icon, size: 17, color: kBrand),
+            ),
+            const SizedBox(width: 8),
+            Text(t,
+                style: const TextStyle(
+                    fontSize: 14.5, fontWeight: FontWeight.w800, color: kInk)),
+          ]),
+        );
+
+    Widget infoRow(IconData icon, Widget child) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child:
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 17, color: kMuted),
+            const SizedBox(width: 8),
+            Expanded(child: child),
+          ]),
+        );
+
+    Widget totalRow(String l, String v, {bool strong = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3.5),
+          child: Row(children: [
+            Text(l,
+                style: TextStyle(
+                    fontSize: strong ? 16 : 13.5,
+                    fontWeight: strong ? FontWeight.w800 : FontWeight.w500,
+                    color: strong ? kInk : kMuted)),
+            const Spacer(),
+            Text(v,
+                style: TextStyle(
+                    fontSize: strong ? 18 : 13.5,
+                    fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+                    color: strong ? kBrand : kInk)),
+          ]),
+        );
+
+    List<Widget> itemTiles() {
+      final tiles = <Widget>[];
+      for (var i = 0; i < items.length; i++) {
+        final it = items[i];
+        tiles.add(Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                    color: kBrandSoft, borderRadius: BorderRadius.circular(8)),
+                child: Text('${it['quantity']}×',
+                    style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: kBrand)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: Text(
+                      '${it['name']}${it['variant'] != null ? ' (${it['variant']})' : ''}',
+                      style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          height: 1.35,
+                          color: kInk))),
+              const SizedBox(width: 8),
+              Text(money(it['total_price']),
+                  style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: kInk)),
+            ]),
+            for (final m in (it['modifiers'] as List?) ?? [])
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: 3, start: 44),
+                child: Row(children: [
+                  Expanded(
+                      child: Text('+ ${m['name']}',
+                          style:
+                              const TextStyle(fontSize: 13, color: kMuted))),
+                  Text(money(m['total_price']),
+                      style: const TextStyle(fontSize: 13, color: kMuted)),
+                ]),
+              ),
+            if ((it['notes'] ?? '').toString().isNotEmpty)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: 4, start: 44),
+                child: Text('${T.s('notes')}: ${it['notes']}',
+                    style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.deepOrange)),
+              ),
+          ]),
+        ));
+        if (i < items.length - 1) {
+          tiles.add(const Divider(height: 1, color: kLine));
+        }
+      }
+      return tiles;
+    }
 
     return Directionality(
       textDirection: T.lang == 'ar' ? TextDirection.rtl : TextDirection.ltr,
@@ -232,163 +327,221 @@ class _OrderSheetState extends State<OrderSheet> {
         padding:
             EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                    color: kLine, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 14),
             Row(children: [
-              Text('${T.s('order')} #${o['order_number']}',
-                  style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.bold)),
-              const Spacer(),
-              statusPill(stLabel(status), statusColor('$status')),
+              Expanded(
+                child: Text('${T.s('order')} #${o['order_number']}',
+                    style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: kInk)),
+              ),
+              statusPill(stLabel(status), statusColor('$status'),
+                  fontSize: 12.5),
             ]),
-            const SizedBox(height: 2),
+            const SizedBox(height: 6),
             Row(children: [
+              Icon(
+                  o['order_type'] == 'pickup'
+                      ? Icons.shopping_bag_outlined
+                      : Icons.delivery_dining,
+                  size: 16,
+                  color: kMuted),
+              const SizedBox(width: 5),
               Text(
                   o['order_type'] == 'pickup'
                       ? T.s('pickup')
                       : T.s('delivery'),
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(width: 10),
-              const Icon(Icons.access_time, size: 14, color: Colors.black45),
-              const SizedBox(width: 4),
+                  style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: kMuted)),
+              const SizedBox(width: 12),
+              const Icon(Icons.access_time, size: 15, color: kMuted),
+              const SizedBox(width: 5),
               Text(fmtTime(o['created_at']),
-                  style: const TextStyle(color: Colors.black54)),
+                  style: const TextStyle(fontSize: 13, color: kMuted)),
             ]),
-            sec(T.s('customer')),
+
+            // ---- customer ----
+            secHeader(Icons.person_outline, T.s('customer')),
             Card(
               margin: EdgeInsets.zero,
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(children: [
-                        const Icon(Icons.person,
-                            size: 16, color: Colors.black45),
-                        const SizedBox(width: 6),
-                        Expanded(
-                            child: Text('${o['customer_name']}',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.bold))),
-                      ]),
-                      const SizedBox(height: 4),
-                      Row(children: [
-                        const Icon(Icons.phone,
-                            size: 16, color: Colors.black45),
-                        const SizedBox(width: 6),
-                        Text('${o['customer_phone']}',
-                            textDirection: TextDirection.ltr),
-                      ]),
-                      BlockPhoneButton(
-                          key: ValueKey('${o['customer_phone']}'),
-                          phone: '${o['customer_phone']}'),
+                      infoRow(
+                          Icons.badge_outlined,
+                          Text('${o['customer_name']}',
+                              style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: kInk))),
+                      infoRow(
+                          Icons.phone_outlined,
+                          Text('${o['customer_phone']}',
+                              textDirection: TextDirection.ltr,
+                              style: const TextStyle(
+                                  fontSize: 14, color: kInk))),
                       if (o['order_type'] == 'delivery' &&
-                          addressParts.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(Icons.location_on,
-                                  size: 16, color: Colors.black45),
-                              const SizedBox(width: 6),
-                              Expanded(child: Text(addressParts)),
-                            ]),
-                      ],
+                          addressParts.isNotEmpty)
+                        infoRow(
+                            Icons.location_on_outlined,
+                            Text(addressParts,
+                                style: const TextStyle(
+                                    fontSize: 13.5,
+                                    height: 1.5,
+                                    color: kInk))),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: BlockPhoneButton(
+                            key: ValueKey('${o['customer_phone']}'),
+                            phone: '${o['customer_phone']}'),
+                      ),
                     ]),
               ),
             ),
             if (customerNotes.isNotEmpty)
               Container(
-                margin: const EdgeInsets.only(top: 8),
-                padding: const EdgeInsets.all(10),
+                margin: const EdgeInsets.only(top: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: Colors.amber.shade50,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: Colors.amber.shade200),
                 ),
-                child: Text('${T.s('notes')}: $customerNotes'),
+                child:
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.sticky_note_2_outlined,
+                      size: 17, color: Colors.amber.shade800),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(customerNotes,
+                          style: TextStyle(
+                              fontSize: 13.5,
+                              height: 1.45,
+                              color: Colors.amber.shade900))),
+                ]),
               ),
-            sec(T.s('items')),
+
+            // ---- items ----
+            secHeader(Icons.receipt_long_outlined, T.s('items')),
             Card(
               margin: EdgeInsets.zero,
               child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(children: [
-                  for (final it in items) ...[
-                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: kBrandSoft,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text('${it['quantity']}×',
-                            style:
-                                const TextStyle(fontWeight: FontWeight.bold)),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                          child: Text(
-                              '${it['name']}${it['variant'] != null ? ' (${it['variant']})' : ''}')),
-                      Text(money(it['total_price'])),
-                    ]),
-                    for (final m in (it['modifiers'] as List?) ?? [])
-                      Padding(
-                        padding:
-                            const EdgeInsets.only(top: 2, right: 40, left: 40),
-                        child: Row(children: [
-                          Expanded(
-                              child: Text('+ ${m['name']}',
-                                  style: const TextStyle(
-                                      fontSize: 12, color: Colors.black54))),
-                          Text(money(m['total_price']),
-                              style: const TextStyle(
-                                  fontSize: 12, color: Colors.black54)),
-                        ]),
-                      ),
-                    if ((it['notes'] ?? '').toString().isNotEmpty)
-                      Padding(
-                        padding:
-                            const EdgeInsets.only(top: 2, right: 40, left: 40),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text('${T.s('notes')}: ${it['notes']}',
-                              style: const TextStyle(
-                                  fontSize: 12, color: Colors.deepOrange)),
-                        ),
-                      ),
-                    const SizedBox(height: 8),
-                  ],
-                ]),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                child: Column(children: itemTiles()),
               ),
             ),
-            sec(T.s('payment')),
-            Row(children: [
-              Chip(
-                  avatar: const Icon(Icons.payments, size: 16),
-                  label: Text(methodLabel)),
-              const SizedBox(width: 8),
-              Chip(
-                label: Text(isPaid
-                    ? T.s('paid')
-                    : (method == 'cash' ? T.s('cash_due') : T.s('pending'))),
-                backgroundColor:
-                    isPaid ? Colors.green.shade50 : Colors.orange.shade50,
+
+            // ---- payment ----
+            secHeader(Icons.payments_outlined, T.s('payment')),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        Chip(
+                          avatar: Icon(
+                              method == 'cash'
+                                  ? Icons.money_outlined
+                                  : method == 'wallet'
+                                      ? Icons
+                                          .account_balance_wallet_outlined
+                                      : Icons.credit_card,
+                              size: 16,
+                              color: kBrand),
+                          label: Text(methodLabel,
+                              style: const TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.w600)),
+                          backgroundColor: kBrandTint,
+                          side: BorderSide.none,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(999)),
+                        ),
+                        Chip(
+                          avatar: Icon(
+                              isPaid
+                                  ? Icons.check_circle_outline
+                                  : Icons.schedule,
+                              size: 16,
+                              color:
+                                  isPaid ? kBrand : statusColor('new')),
+                          label: Text(
+                              isPaid
+                                  ? T.s('paid')
+                                  : (method == 'cash'
+                                      ? T.s('cash_due')
+                                      : T.s('pending')),
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: isPaid
+                                      ? kBrand
+                                      : statusColor('new'))),
+                          backgroundColor:
+                              (isPaid ? kBrand : statusColor('new'))
+                                  .withValues(alpha: 0.08),
+                          side: BorderSide.none,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(999)),
+                        ),
+                      ]),
+                      const SizedBox(height: 12),
+                      totalRow(T.s('subtotal'), money(o['subtotal'])),
+                      if ((o['delivery_fee'] ?? 0) != 0)
+                        totalRow(
+                            T.s('delivery_fee'), money(o['delivery_fee'])),
+                      totalRow(T.s('service_fee'), money(o['service_fee'])),
+                      if ((o['coupon_discount'] ?? 0) != 0)
+                        totalRow(T.s('discount'),
+                            '-${money(o['coupon_discount'])}'),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Divider(height: 1, color: kLine),
+                      ),
+                      totalRow(T.s('total'), money(o['total']), strong: true),
+                    ]),
               ),
-            ]),
-            const SizedBox(height: 8),
-            row2(T.s('subtotal'), money(o['subtotal'])),
-            if ((o['delivery_fee'] ?? 0) != 0)
-              row2(T.s('delivery_fee'), money(o['delivery_fee'])),
-            row2(T.s('service_fee'), money(o['service_fee'])),
-            if ((o['coupon_discount'] ?? 0) != 0)
-              row2(T.s('discount'), '-${money(o['coupon_discount'])}'),
-            const Divider(height: 20),
-            row2(T.s('total'), money(o['total']), bold: true),
-            const SizedBox(height: 16),
-            Wrap(spacing: 8, runSpacing: 8, children: actions),
+            ),
+
+            // ---- actions ----
+            if (isOpen) ...[
+              const SizedBox(height: 18),
+              for (var i = 0; i < actionButtons.length; i++) ...[
+                if (i > 0) const SizedBox(height: 8),
+                actionButtons[i],
+              ],
+              Center(
+                child: TextButton(
+                    onPressed: cancelFlow,
+                    child: Text(T.s('cancel'),
+                        style: const TextStyle(
+                            color: Colors.red,
+                            fontWeight: FontWeight.w600))),
+              ),
+            ] else
+              const SizedBox(height: 4),
           ]),
         ),
       ),
