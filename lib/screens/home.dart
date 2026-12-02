@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../i18n.dart';
+import '../updater.dart';
 import 'orders.dart';
 import 'items.dart';
 import 'hours.dart';
@@ -39,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // alarm depends on (notification permission, battery exemption).
     // Web has no alarm or system switches, so the prompt is mobile-only.
     if (kIsWeb) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => Updater.check(context));
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool('alerts_setup_prompted') == true || !mounted) return;

@@ -41,6 +41,7 @@ dependencies:
   flutter_local_notifications: 18.0.1
   intl: ^0.20.3
   android_intent_plus: ^6.1.0
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:
