@@ -37,13 +37,13 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class OrdersScreenState extends State<OrdersScreen>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late TabController tabs;
+    with WidgetsBindingObserver {
   late List<dynamic> orders;
   late bool loading;
   bool failed = false;
   Timer? poll;
   StreamSubscription? sub;
+  int statusTab = 0;
 
   // Web only: ids of orders already known in 'new'. The first load primes the
   // set without ringing (they may be old); arrivals after that ring the alarm.
@@ -60,7 +60,6 @@ class OrdersScreenState extends State<OrdersScreen>
   @override
   void initState() {
     super.initState();
-    tabs = TabController(length: 4, vsync: this);
     // Cached orders paint in the first frame; the refresh replaces them.
     orders = widget.cachedOrders ?? [];
     loading = widget.cachedOrders == null;
@@ -75,7 +74,6 @@ class OrdersScreenState extends State<OrdersScreen>
     WidgetsBinding.instance.removeObserver(this);
     poll?.cancel();
     sub?.cancel();
-    tabs.dispose();
     super.dispose();
   }
 
@@ -158,43 +156,37 @@ class OrdersScreenState extends State<OrdersScreen>
   }
 
   Widget _ordersBody() {
-    return loading
-          ? const Center(child: CircularProgressIndicator())
-          : failed
-              ? Center(
-                  child: TextButton(
-                      onPressed: load, child: Text(T.s('retry'))))
-              : TabBarView(
-                  controller: tabs,
-                  children: [
-                    for (final g in groups)
-                      RefreshIndicator(
-                        onRefresh: load,
-                        child: Builder(builder: (ctx) {
-                          final list = orders
-                              .where((o) => g.contains(o['status']))
-                              .toList();
-                          if (list.isEmpty) {
-                            return ListView(children: [
-                              const SizedBox(height: 140),
-                              const Icon(Icons.receipt_long,
-                                  size: 56, color: kLine),
-                              const SizedBox(height: 12),
-                              Center(
-                                  child: Text(T.s('no_orders'),
-                                      style: const TextStyle(
-                                          fontSize: 15, color: kMuted))),
-                            ]);
-                          }
-                          return ListView.builder(
-                            itemCount: list.length,
-                            itemBuilder: (ctx, i) =>
-                                OrderCard(o: list[i], onAct: act, onChanged: load),
-                          );
-                        }),
-                      ),
-                  ],
-                );
+    if (loading) return const Center(child: CircularProgressIndicator());
+    if (failed) {
+      return Center(
+          child: TextButton(onPressed: load, child: Text(T.s('retry'))));
+    }
+    // One page renders at a time with a quick fade. The old swipe view
+    // composited two full pages every frame, which lagged hard on phone
+    // browsers; this switches instantly.
+    final g = groups[statusTab];
+    final list = orders.where((o) => g.contains(o['status'])).toList();
+    final Widget page = list.isEmpty
+        ? ListView(children: [
+            const SizedBox(height: 140),
+            const Icon(Icons.receipt_long, size: 56, color: kLine),
+            const SizedBox(height: 12),
+            Center(
+                child: Text(T.s('no_orders'),
+                    style: const TextStyle(fontSize: 15, color: kMuted))),
+          ])
+        : ListView.builder(
+            itemCount: list.length,
+            itemBuilder: (ctx, i) =>
+                OrderCard(o: list[i], onAct: act, onChanged: load),
+          );
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 140),
+      child: KeyedSubtree(
+        key: ValueKey(statusTab),
+        child: RefreshIndicator(onRefresh: load, child: page),
+      ),
+    );
   }
 
   // Colored status pills (scrollable so long labels never clip on phones),
@@ -206,9 +198,7 @@ class OrdersScreenState extends State<OrdersScreen>
       ('tab_last', 0xFF0E7490),
       ('tab_done', 0xFF4B5563),
     ];
-    return AnimatedBuilder(
-      animation: tabs,
-      builder: (_, __) => SizedBox(
+    return SizedBox(
         height: 54,
         child: ListView.builder(
           scrollDirection: Axis.horizontal,
@@ -217,14 +207,14 @@ class OrdersScreenState extends State<OrdersScreen>
           itemBuilder: (_, i) {
             final (key, hex) = defs[i];
             final c = Color(hex);
-            final sel = tabs.index == i;
+            final sel = statusTab == i;
             final count =
                 orders.where((o) => groups[i].contains(o['status'])).length;
             return Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: InkWell(
                 borderRadius: BorderRadius.circular(999),
-                onTap: () => tabs.animateTo(i),
+                onTap: () => setState(() => statusTab = i),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   alignment: Alignment.center,
@@ -268,8 +258,7 @@ class OrdersScreenState extends State<OrdersScreen>
             );
           },
         ),
-      ),
-    );
+      );
   }
 
   // Web-only new-order alarm: the first load primes the known set silently,
