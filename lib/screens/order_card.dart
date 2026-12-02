@@ -156,6 +156,7 @@ class _OrderSheetState extends State<OrderSheet> {
             : T.s('method_card');
     final isPaid = o['payment_status'] == 'paid';
     final items = (o['items'] as List?) ?? [];
+    num numOf(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 
     // ---- status actions: one clear primary step per status ----
     final isOpen = !['delivered', 'cancelled'].contains(status);
@@ -196,7 +197,15 @@ class _OrderSheetState extends State<OrderSheet> {
           width: double.infinity,
           height: 50,
           child: FilledButton.tonal(
-              onPressed: () => doAct('cash'), child: Text(T.s('cash_collect'))),
+              style: FilledButton.styleFrom(
+                  backgroundColor: kBrandSoft,
+                  foregroundColor: kBrand,
+                  textStyle: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w700),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12))),
+              onPressed: () => doAct('cash'),
+              child: Text(T.s('cash_collect'))),
         ));
       }
     }
@@ -509,11 +518,11 @@ class _OrderSheetState extends State<OrderSheet> {
                       ]),
                       const SizedBox(height: 12),
                       totalRow(T.s('subtotal'), money(o['subtotal'])),
-                      if ((o['delivery_fee'] ?? 0) != 0)
+                      if (numOf(o['delivery_fee']) != 0)
                         totalRow(
                             T.s('delivery_fee'), money(o['delivery_fee'])),
                       totalRow(T.s('service_fee'), money(o['service_fee'])),
-                      if ((o['coupon_discount'] ?? 0) != 0)
+                      if (numOf(o['coupon_discount']) != 0)
                         totalRow(T.s('discount'),
                             '-${money(o['coupon_discount'])}'),
                       const Padding(
