@@ -1,6 +1,5 @@
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../i18n.dart';
@@ -39,14 +38,7 @@ List<Widget> nativeSettingsTiles(BuildContext context, void Function() refresh) 
         onTap: () async {
           // A blocked notification permission makes the local alarm silent;
           // say that plainly instead of letting it look like a broken alarm.
-          final android = flutterLocalNotifications
-              .resolvePlatformSpecificImplementation<
-                  AndroidFlutterLocalNotificationsPlugin>();
-          var enabled = await android?.areNotificationsEnabled() ?? true;
-          if (!enabled) {
-            await android?.requestNotificationsPermission();
-            enabled = await android?.areNotificationsEnabled() ?? true;
-          }
+          final enabled = await notifPermGranted();
           if (!enabled) {
             if (!context.mounted) return;
             await showDialog<void>(
@@ -86,10 +78,7 @@ List<Widget> nativeSettingsTiles(BuildContext context, void Function() refresh) 
         title: Text(T.s('notif_perm')),
         subtitle: Text(T.s('notif_perm_sub')),
         onTap: () async {
-          await flutterLocalNotifications
-              .resolvePlatformSpecificImplementation<
-                  AndroidFlutterLocalNotificationsPlugin>()
-              ?.requestNotificationsPermission();
+          await requestNotifPerm();
         },
       ),
       ListTile(

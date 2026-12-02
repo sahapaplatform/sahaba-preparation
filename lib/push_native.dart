@@ -238,6 +238,28 @@ Future<void> registerPushToken({bool manual = false}) async {
   await setPushStatus('فشل التسجيل: ${fcmErrorText(last ?? 'خطأ غير معروف')}');
 }
 
+
+// Notification permission check + request (settings alarm test).
+Future<bool> notifPermGranted() async {
+  final android = flutterLocalNotifications
+      .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+  var enabled = await android?.areNotificationsEnabled() ?? true;
+  if (!enabled) {
+    await android?.requestNotificationsPermission();
+    enabled = await android?.areNotificationsEnabled() ?? true;
+  }
+  return enabled;
+}
+
+// Settings tile: request the notification permission outright.
+Future<void> requestNotifPerm() async {
+  await flutterLocalNotifications
+      .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>()
+      ?.requestNotificationsPermission();
+}
+
 // Deletes this device's push token before logout (settings screen).
 Future<void> unregisterPushToken() async {
   try {
