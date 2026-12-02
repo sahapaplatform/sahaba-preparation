@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../push.dart';
+import '../theme.dart';
 import 'activate.dart';
 import 'blocked_phones.dart';
 import 'settings_web.dart' if (dart.library.io) 'settings_native.dart';
@@ -68,11 +69,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(T.s('billing'),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
+          Row(children: [
+            const Icon(Icons.receipt_long, size: 20, color: kBrand),
+            const SizedBox(width: 8),
+            Text(T.s('billing'),
+                style: const TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.w800, color: kInk)),
+          ]),
+          const SizedBox(height: 10),
           Text('${T.s('due_total')}: ${balance.toStringAsFixed(2)} ${T.s('egp')}',
-              style: const TextStyle(fontWeight: FontWeight.bold)),
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: balance > 0 ? const Color(0xFFDC2626) : kBrand)),
           Text('${T.s('due_month')}: ${_n(b['month_total']).toStringAsFixed(2)} ${T.s('egp')}'),
           Text('${T.s('delivered_month')}: ${b['delivered_orders'] ?? 0}'),
           if (cap != null) Text('${T.s('cap_usage')}: ${used ?? 0} / $cap'),
@@ -84,90 +93,154 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String subStatus(String? s) =>
       s == 'active' ? T.s('active') : s == 'expired' ? T.s('expired') : T.s('cancelled');
 
+  // Card color follows how close the expiry is, scaled to the plan length:
+  // green normally, amber in the last stretch (last ~15% of the period,
+  // so a monthly plan warns in its last few days), red at/past expiry.
+  Color subColor() {
+    final cur = sub;
+    if (cur == null) return kMuted;
+    final status = '${cur['status']}';
+    if (status == 'cancelled') return kMuted;
+    final left = (cur['days_left'] as num?) ?? 0;
+    final dur = ((cur['duration_days'] as num?) ?? 30).clamp(1, 100000);
+    final warn = (dur * 0.15).ceil().clamp(2, 14);
+    if (status == 'expired' || left <= 0) return const Color(0xFFDC2626);
+    if (left <= warn) return const Color(0xFFD97706);
+    return kBrand;
+  }
+
   @override
   Widget build(BuildContext context) {
     final df = intl.DateFormat('yyyy-MM-dd');
     return Scaffold(
       appBar: AppBar(title: Text(T.s('settings'))),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        ListTile(
-          leading: const Icon(Icons.store),
-          title: Text(widget.restaurantName),
-        ),
+      body: ListView(padding: const EdgeInsets.all(12), children: [
         Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(T.s('subscription'),
-                      style: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  if (loading)
-                    const Center(child: CircularProgressIndicator())
-                  else if (sub == null)
-                    Text(T.s('no_sub'))
-                  else ...[
-                    Row(children: [
-                      Text('${T.s('plan')}: ${sub!['plan_name']}'),
-                      const Spacer(),
-                      Chip(
-                          label: Text(subStatus(sub!['status']),
-                              style: const TextStyle(fontSize: 12)),
-                          visualDensity: VisualDensity.compact),
-                    ]),
-                    Text(
-                        '${T.s('sub_start')}: ${df.format(DateTime.parse(sub!['starts_at']).toLocal())}'),
-                    Text(
-                        '${T.s('sub_end')}: ${df.format(DateTime.parse(sub!['ends_at']).toLocal())}'),
-                    Text(
-                        '${T.s('sub_duration')}: ${sub!['duration_days']} ${T.s('day_unit')}'),
-                    Text(
-                        '${T.s('days_left')}: ${sub!['days_left']} ${T.s('day_unit')}',
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: (sub!['days_left'] as num) <= 7
-                                ? Colors.red
-                                : null)),
-                  ],
-                ]),
+          child: ListTile(
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                  color: kBrandTint, borderRadius: BorderRadius.circular(12)),
+              child: const Icon(Icons.store, color: kBrand),
+            ),
+            title: Text(widget.restaurantName,
+                style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ),
-        billingCard(),
-        const SizedBox(height: 8),
-        ...nativeSettingsTiles(context, () {
-          if (mounted) setState(() {});
+        const SizedBox(height: 12),
+        Builder(builder: (context) {
+          final c = subColor();
+          return Card(
+            color: c.withValues(alpha: 0.05),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: c.withValues(alpha: 0.35)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Icon(Icons.workspace_premium, size: 20, color: c),
+                      const SizedBox(width: 8),
+                      Text(T.s('subscription'),
+                          style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: kInk)),
+                    ]),
+                    const SizedBox(height: 10),
+                    if (loading)
+                      const Center(child: CircularProgressIndicator())
+                    else if (sub == null)
+                      Text(T.s('no_sub'),
+                          style: const TextStyle(color: kMuted))
+                    else ...[
+                      Row(children: [
+                        Expanded(
+                          child: Text('${T.s('plan')}: ${sub!['plan_name']}',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600)),
+                        ),
+                        statusPill(subStatus(sub!['status']), c),
+                      ]),
+                      const SizedBox(height: 6),
+                      Text(
+                          '${T.s('sub_start')}: ${df.format(DateTime.parse(sub!['starts_at']).toLocal())}',
+                          style: const TextStyle(color: kMuted, fontSize: 13.5)),
+                      Text(
+                          '${T.s('sub_end')}: ${df.format(DateTime.parse(sub!['ends_at']).toLocal())}',
+                          style: const TextStyle(color: kMuted, fontSize: 13.5)),
+                      Text(
+                          '${T.s('sub_duration')}: ${sub!['duration_days']} ${T.s('day_unit')}',
+                          style: const TextStyle(color: kMuted, fontSize: 13.5)),
+                      const SizedBox(height: 4),
+                      Text(
+                          '${T.s('days_left')}: ${sub!['days_left']} ${T.s('day_unit')}',
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: c)),
+                    ],
+                  ]),
+            ),
+          );
         }),
-        ListTile(
-          leading: const Icon(Icons.block),
-          title: Text(T.s('blocked_list')),
-          onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const BlockedPhonesScreen())),
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: billingCard(),
         ),
-        ListTile(
-          leading: const Icon(Icons.language),
-          title: Text(T.s('language')),
-          onTap: () async {
-            T.lang = T.lang == 'ar' ? 'en' : 'ar';
-            langNotifier.value = T.lang;
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setString('lang', T.lang);
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.logout, color: Colors.red),
-          title: Text(T.s('logout'), style: const TextStyle(color: Colors.red)),
-          onTap: () async {
-            await unregisterPushToken();
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.clear();
-            Api.token = null;
-            if (!mounted) return;
-            Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const ActivateScreen()),
-                (_) => false);
-          },
+        const SizedBox(height: 12),
+        Builder(builder: (context) {
+          final tiles = nativeSettingsTiles(context, () {
+            if (mounted) setState(() {});
+          });
+          if (tiles.isEmpty) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Card(child: Column(children: tiles)),
+          );
+        }),
+        Card(
+          child: Column(children: [
+            ListTile(
+              leading: const Icon(Icons.block),
+              title: Text(T.s('blocked_list')),
+              trailing: const Icon(Icons.chevron_left, color: kMuted),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const BlockedPhonesScreen())),
+            ),
+            const Divider(height: 1, indent: 14, endIndent: 14),
+            ListTile(
+              leading: const Icon(Icons.language),
+              title: Text(T.s('language')),
+              subtitle: Text(T.lang == 'ar' ? 'English' : 'العربية'),
+              onTap: () async {
+                T.lang = T.lang == 'ar' ? 'en' : 'ar';
+                langNotifier.value = T.lang;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString('lang', T.lang);
+              },
+            ),
+            const Divider(height: 1, indent: 14, endIndent: 14),
+            ListTile(
+              leading: const Icon(Icons.logout, color: Color(0xFFDC2626)),
+              title: Text(T.s('logout'),
+                  style: const TextStyle(color: Color(0xFFDC2626))),
+              onTap: () async {
+                await unregisterPushToken();
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.clear();
+                Api.token = null;
+                if (!mounted) return;
+                Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const ActivateScreen()),
+                    (_) => false);
+              },
+            ),
+          ]),
         ),
       ]),
     );

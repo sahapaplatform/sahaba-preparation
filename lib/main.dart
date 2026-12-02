@@ -70,11 +70,7 @@ class MenueApp extends StatelessWidget {
         textDirection: T.lang == 'ar' ? TextDirection.rtl : TextDirection.ltr,
         child: child!,
       ),
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: kBrand,
-        fontFamily: 'sans',
-      ),
+      theme: buildAppTheme(),
         home: activated
             ? HomeScreen(
                 restaurantName: restaurantName ?? '',

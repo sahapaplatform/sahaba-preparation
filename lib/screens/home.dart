@@ -67,7 +67,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       // IndexedStack keeps every tab alive: no refetch or lost scroll on
       // tab switches.
-      body: IndexedStack(index: tab, children: pages),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: IndexedStack(index: tab, children: pages),
+        ),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
