@@ -1,5 +1,9 @@
 part of 'orders.dart';
 
+String cashLabel(dynamic o) => o['order_type'] == 'pickup'
+    ? T.s('method_cash_pickup')
+    : T.s('method_cash');
+
 class OrderCard extends StatelessWidget {
   final dynamic o;
   final Future<void> Function(String id, String action, {String? reason}) onAct;
@@ -10,7 +14,7 @@ class OrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCash = o['payment_method'] == 'cash';
-    final payLabel = isCash ? T.s('method_cash') : T.s('paid');
+    final payLabel = isCash ? cashLabel(o) : T.s('paid');
     final isNew = o['status'] == 'new';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -143,7 +147,7 @@ class _OrderSheetState extends State<OrderSheet> {
     final status = o['status'];
     final method = '${o['payment_method']}';
     final methodLabel = method == 'cash'
-        ? T.s('method_cash')
+        ? cashLabel(o)
         : method == 'wallet'
             ? T.s('method_wallet')
             : T.s('method_card');
