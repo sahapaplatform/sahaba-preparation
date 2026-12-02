@@ -200,6 +200,7 @@ class _OrderSheetState extends State<OrderSheet> {
     ].where((x) => x != null && '$x'.isNotEmpty).map((x) => '$x').join('، ');
     final customerNotes = '${o['customer_notes'] ?? ''}';
     var cancelReason = status == 'cancelled' ? '${o['cancellation_reason'] ?? ''}'.trim() : '';
+    final pickupCode = '${o['pickup_code'] ?? ''}';
     if (cancelReason == 'customer_cancelled') cancelReason = T.s('cancelled_by_customer');
 
     Widget secHeader(IconData icon, String t) => Padding(
@@ -445,6 +446,30 @@ class _OrderSheetState extends State<OrderSheet> {
                   Expanded(
                       child: Text('${T.s('cancel_reason')}: $cancelReason',
                           style: TextStyle(fontSize: 13.5, height: 1.45, color: Colors.red.shade800))),
+                ]),
+              ),
+
+            if (pickupCode.isNotEmpty && isOpen)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(top: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                decoration: BoxDecoration(
+                  color: kBrandSoft,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: kBrand.withOpacity(0.25)),
+                ),
+                child: Column(children: [
+                  Text(T.s('pickup_code'),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kBrand)),
+                  const SizedBox(height: 4),
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(pickupCode,
+                        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 8, color: kBrand)),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(T.s('pickup_code_hint'), style: const TextStyle(fontSize: 12, color: kMuted)),
                 ]),
               ),
 
