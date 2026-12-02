@@ -69,12 +69,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     final mt = (b['month_totals'] is Map) ? Map<String, dynamic>.from(b['month_totals']) : <String, dynamic>{};
     num k(List<String> kinds) => kinds.fold<num>(0, (a, e) => a + _n(mt[e]));
+    final pct = _n(sub!['commission_percent']);
+    final pctText = pct == pct.roundToDouble() ? pct.toInt().toString() : pct.toStringAsFixed(2);
+    final commissionLabel = pct > 0 ? '${T.s('bd_commission')} $pctText%' : T.s('bd_commission');
     final rows = <MapEntry<String, num>>[
-      MapEntry(T.s('bd_fees'), k(['commission', 'fixed_fee', 'over_cap_fee', 'subscription_fee', 'min_topup'])),
+      MapEntry(commissionLabel, k(['commission'])),
+      MapEntry(T.s('bd_fixed'), k(['fixed_fee'])),
+      MapEntry(T.s('bd_overcap'), k(['over_cap_fee'])),
+      MapEntry(T.s('bd_sub'), k(['subscription_fee'])),
+      MapEntry(T.s('bd_topup'), k(['min_topup'])),
       MapEntry(T.s('bd_gateway'), k(['payment_fee'])),
       MapEntry(T.s('bd_online'), k(['food_credit'])),
       MapEntry(T.s('bd_discount'), k(['platform_discount'])),
-      MapEntry(T.s('bd_other'), k(['adjustment', 'settlement'])),
+      MapEntry(T.s('bd_adjust'), k(['adjustment'])),
+      MapEntry(T.s('bd_settle'), k(['settlement'])),
     ].where((e) => e.value != 0).toList();
 
     String amt(num v) => '${v.abs().toStringAsFixed(2)} ${T.s('egp')}';
