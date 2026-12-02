@@ -453,23 +453,50 @@ class _OrderSheetState extends State<OrderSheet> {
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(top: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: kBrandSoft,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: kBrand.withOpacity(0.25)),
+                  gradient: const LinearGradient(colors: [kBrandTint, kBrandSoft]),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: kBrand.withOpacity(0.22)),
                 ),
-                child: Column(children: [
-                  Text(T.s('pickup_code'),
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kBrand)),
-                  const SizedBox(height: 4),
+                child: Row(children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: const BoxDecoration(color: kBrand, shape: BoxShape.circle),
+                    child: const Icon(Icons.vpn_key_rounded, size: 18, color: Colors.white),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(T.s('pickup_code'),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: kInk)),
+                      Text(T.s('pickup_code_hint'),
+                          style: const TextStyle(fontSize: 11.5, color: kMuted)),
+                    ]),
+                  ),
                   Directionality(
                     textDirection: TextDirection.ltr,
-                    child: Text(pickupCode,
-                        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 8, color: kBrand)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final ch in pickupCode.split(''))
+                          Container(
+                            width: 26,
+                            height: 34,
+                            margin: const EdgeInsets.only(left: 4),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: kBrand.withOpacity(0.25)),
+                            ),
+                            child: Text(ch,
+                                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: kBrand)),
+                          ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(T.s('pickup_code_hint'), style: const TextStyle(fontSize: 12, color: kMuted)),
                 ]),
               ),
 
