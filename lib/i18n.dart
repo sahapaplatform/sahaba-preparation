@@ -59,7 +59,7 @@ class T {
       'due_month': 'مستحق الشهر ده',
       'delivered_month': 'طلبات اتسلمت الشهر ده',
       'owe_sahaba': 'عليك لسحابة',
-      'sahaba_owes': 'لك عند سحابة',
+      'sahaba_owes': 'ليك عند سحابة',
       'settled': 'الحساب متصفي',
       'month_net': 'صافي الشهر ده',
       'bd_fees': 'رسوم سحابة',
