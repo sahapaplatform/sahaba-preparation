@@ -5,7 +5,6 @@ import '../api.dart';
 import '../i18n.dart';
 import '../push.dart';
 import 'activate.dart';
-import 'home.dart';
 import 'blocked_phones.dart';
 import 'settings_web.dart' if (dart.library.io) 'settings_native.dart';
 
