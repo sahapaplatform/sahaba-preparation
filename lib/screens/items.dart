@@ -85,6 +85,13 @@ class _ItemsScreenState extends State<ItemsScreen> {
     }
   }
 
+  // One switch for a whole modifier group: sets every option in it on/off (options keep their own switches).
+  Future<void> toggleGroup(dynamic g, bool v) async {
+    for (final o in (g['options'] as List?) ?? []) {
+      if ((o['is_active'] == true) != v) await toggleOption(o, v);
+    }
+  }
+
   String _money(dynamic v) {
     final d = (v is num) ? v.toDouble() : double.tryParse('$v') ?? 0;
     return d == d.roundToDouble()
@@ -165,15 +172,19 @@ class _ItemsScreenState extends State<ItemsScreen> {
                 ),
                 child: Column(children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text('${g['name']}',
-                          style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                              color: kBrand)),
-                    ),
+                    padding: const EdgeInsetsDirectional.fromSTEB(12, 2, 0, 0),
+                    child: Row(children: [
+                      Expanded(
+                        child: Text('${g['name']}',
+                            style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: kBrand)),
+                      ),
+                      Switch(
+                          value: ((g['options'] as List?) ?? []).any((o) => o['is_active'] == true),
+                          onChanged: (v) => toggleGroup(g, v)),
+                    ]),
                   ),
                   for (final o in (g['options'] as List?) ?? [])
                     Padding(

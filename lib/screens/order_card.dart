@@ -199,6 +199,8 @@ class _OrderSheetState extends State<OrderSheet> {
       o['apartment_number']
     ].where((x) => x != null && '$x'.isNotEmpty).map((x) => '$x').join('، ');
     final customerNotes = '${o['customer_notes'] ?? ''}';
+    var cancelReason = status == 'cancelled' ? '${o['cancellation_reason'] ?? ''}'.trim() : '';
+    if (cancelReason == 'customer_cancelled') cancelReason = T.s('cancelled_by_customer');
 
     Widget secHeader(IconData icon, String t) => Padding(
           padding: const EdgeInsets.only(top: 18, bottom: 8),
@@ -425,6 +427,24 @@ class _OrderSheetState extends State<OrderSheet> {
                               fontSize: 13.5,
                               height: 1.45,
                               color: Colors.amber.shade900))),
+                ]),
+              ),
+
+            if (cancelReason.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(top: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.red.shade100),
+                ),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.cancel_outlined, size: 17, color: Colors.red.shade700),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text('${T.s('cancel_reason')}: $cancelReason',
+                          style: TextStyle(fontSize: 13.5, height: 1.45, color: Colors.red.shade800))),
                 ]),
               ),
 
