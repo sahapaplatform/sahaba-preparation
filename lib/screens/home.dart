@@ -21,17 +21,20 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int tab = 0;
-  late final List<Widget> pages;
+
+  // Pages are rebuilt on every build (NOT kept in a field): frozen widget
+  // instances skip subtree rebuilds, which froze screens on language switch.
+  // State is preserved anyway — element identity comes from type+position.
+  List<Widget> get pages => [
+        OrdersScreen(cachedOrders: widget.cachedOrders),
+        ItemsScreen(),
+        HoursScreen(),
+        SettingsScreen(restaurantName: widget.restaurantName),
+      ];
 
   @override
   void initState() {
     super.initState();
-    pages = [
-      OrdersScreen(cachedOrders: widget.cachedOrders),
-      const ItemsScreen(),
-      const HoursScreen(),
-      SettingsScreen(restaurantName: widget.restaurantName),
-    ];
     // One-time per install: point the kitchen at the two system switches the
     // alarm depends on (notification permission, battery exemption).
     // Web has no alarm or system switches, so the prompt is mobile-only.

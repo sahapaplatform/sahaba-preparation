@@ -29,7 +29,16 @@
       }
     } catch (e) {}
   }
-  clearOldServiceWorker();
+  // Clear the old broken service worker ONCE ever; after that Flutter's own
+  // worker stays registered and caches the app, so repeat loads are fast.
+  try {
+    if (!localStorage.getItem('menue.swcleared.v2')) {
+      localStorage.setItem('menue.swcleared.v2', '1');
+      clearOldServiceWorker();
+    }
+  } catch (e) {
+    clearOldServiceWorker();
+  }
 
   function appMounted() {
     return !!document.querySelector('flt-glass-pane, flutter-view');
