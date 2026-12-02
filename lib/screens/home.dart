@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,6 +34,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     // One-time per install: point the kitchen at the two system switches the
     // alarm depends on (notification permission, battery exemption).
+    // Web has no alarm or system switches, so the prompt is mobile-only.
+    if (kIsWeb) return;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool('alerts_setup_prompted') == true || !mounted) return;
