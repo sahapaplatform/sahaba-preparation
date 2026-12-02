@@ -41,6 +41,7 @@ class OrdersScreenState extends State<OrdersScreen>
   late List<dynamic> orders;
   late bool loading;
   bool failed = false;
+  bool offline = false;
   Timer? poll;
   int _polls = 0;
   String? _lastSync;
@@ -125,6 +126,7 @@ class OrdersScreenState extends State<OrdersScreen>
         }
         loading = false;
         failed = false;
+        offline = false;
       });
       if (kIsWeb) _ringForNewArrivals();
       // Only rewrite the offline cache when something changed, and only the
@@ -140,6 +142,9 @@ class OrdersScreenState extends State<OrdersScreen>
       if (!mounted) return;
       // A failed background refresh keeps showing the last good list; only
       // the first load or an explicit refresh may blank the screen.
+      if (quiet && orders.isNotEmpty) {
+        if (!offline) setState(() => offline = true);
+      }
       if (!quiet || orders.isEmpty) {
         setState(() {
           loading = false;
@@ -183,6 +188,15 @@ class OrdersScreenState extends State<OrdersScreen>
       // The pill bar sits under the app bar as a body header so it can be a
       // scrollable row of colored pills instead of cramped text tabs.
       body: Column(children: [
+        if (offline)
+          Container(
+            width: double.infinity,
+            color: const Color(0xFFFFF3E0),
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+            child: Text(T.s('offline_banner'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12.5, color: Color(0xFF8A5A00))),
+          ),
         _pillBar(),
         Expanded(child: _ordersBody()),
       ]),
@@ -193,7 +207,10 @@ class OrdersScreenState extends State<OrdersScreen>
     if (loading) return const Center(child: CircularProgressIndicator());
     if (failed) {
       return Center(
-          child: TextButton(onPressed: load, child: Text(T.s('retry'))));
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(T.s('load_failed')),
+        TextButton(onPressed: load, child: Text(T.s('retry'))),
+      ]));
     }
     // One page renders at a time with a quick fade. The old swipe view
     // composited two full pages every frame, which lagged hard on phone
