@@ -42,6 +42,8 @@ class OrdersScreenState extends State<OrdersScreen>
   late bool loading;
   bool failed = false;
   Timer? poll;
+  int _polls = 0;
+  String? _lastSync;
   StreamSubscription? sub;
   int statusTab = 0;
 
@@ -65,7 +67,13 @@ class OrdersScreenState extends State<OrdersScreen>
     loading = widget.cachedOrders == null;
     WidgetsBinding.instance.addObserver(this);
     load(quiet: widget.cachedOrders != null);
-    poll = Timer.periodic(const Duration(seconds: 20), (_) => load(quiet: true));
+    // Quiet polls ask only for orders changed since the last sync, so an idle
+    // restaurant downloads a few bytes instead of the whole list. Every 5th
+    // poll (and every pull-to-refresh) does a full load as a safety net.
+    poll = Timer.periodic(const Duration(seconds: 20), (_) {
+      _polls++;
+      load(quiet: true, full: _polls % 5 == 0);
+    });
     sub = orderEvents.stream.listen((_) => load(quiet: true));
   }
 
@@ -81,27 +89,53 @@ class OrdersScreenState extends State<OrdersScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Returning to the app (icon or tray) always refreshes, so an order that
     // arrived while backgrounded shows at once instead of waiting for a poll.
-    if (state == AppLifecycleState.resumed) load(quiet: true);
+    if (state == AppLifecycleState.resumed) load(quiet: true, full: true);
   }
 
-  Future<void> load({bool quiet = false}) async {
+  Future<void> load({bool quiet = false, bool full = false}) async {
     if (!quiet) setState(() {
       loading = true;
       failed = false;
     });
     try {
-      final j = await Api.call('GET', 'app/orders?limit=200');
+      final incremental = quiet && !full && _lastSync != null && orders.isNotEmpty;
+      final since = incremental
+          ? DateTime.tryParse(_lastSync!)?.subtract(const Duration(seconds: 15))
+          : null;
+      final j = await Api.call(
+          'GET',
+          since != null
+              ? 'app/orders?limit=200&since=${Uri.encodeQueryComponent(since.toUtc().toIso8601String())}'
+              : 'app/orders?limit=200');
       if (!mounted) return;
+      final got = (j['orders'] as List?) ?? [];
+      _lastSync = '${j['server_time'] ?? ''}'.isEmpty ? null : '${j['server_time']}';
+      final changed = !incremental || got.isNotEmpty;
       setState(() {
-        orders = j['orders'] ?? [];
+        if (!incremental) {
+          orders = got;
+        } else if (got.isNotEmpty) {
+          final byId = {for (final o in orders) '${o['id']}': o};
+          for (final o in got) {
+            byId['${o['id']}'] = o;
+          }
+          final merged = byId.values.toList()
+            ..sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
+          orders = merged.length > 300 ? merged.sublist(0, 300) : merged;
+        }
         loading = false;
         failed = false;
       });
       if (kIsWeb) _ringForNewArrivals();
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('orders_cache', jsonEncode(orders));
-      } catch (_) {}
+      // Only rewrite the offline cache when something changed, and only the
+      // newest 60 orders: a big list must not be re-serialised every poll.
+      if (changed) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('orders_cache',
+              jsonEncode(orders.length > 60 ? orders.sublist(0, 60) : orders));
+        } catch (_) {}
+      }
     } catch (_) {
       if (!mounted) return;
       // A failed background refresh keeps showing the last good list; only

@@ -44,9 +44,9 @@ class _ActivateScreenState extends State<ActivateScreen> {
               HomeScreen(restaurantName: j['restaurant']?['name'] ?? '')));
     } on ApiError catch (e) {
       setState(() =>
-          error = e.code == 'INVALID_CODE' ? T.s('activate_bad') : T.s('error'));
-    } catch (_) {
-      setState(() => error = T.s('error'));
+          error = e.code == 'INVALID_CODE' ? T.s('activate_bad') : T.errOf(e));
+    } catch (e) {
+      setState(() => error = T.errOf(e));
     } finally {
       if (mounted) setState(() => busy = false);
     }

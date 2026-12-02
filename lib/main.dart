@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +15,25 @@ import 'screens/home.dart';
 // ===================== app =====================
 
 Future<void> main() async {
+  // Nothing raw ever reaches the screen: framework and async errors are
+  // swallowed (and a broken widget shows a calm Arabic card instead of the
+  // red error box).
+  FlutterError.onError = (d) => debugPrint('flutter error: ${d.exceptionAsString()}');
+  PlatformDispatcher.instance.onError = (e, s) {
+    debugPrint('async error: $e');
+    return true;
+  };
+  ErrorWidget.builder = (d) => Material(
+        color: Colors.transparent,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(T.lang == 'ar' ? 'حصلت مشكلة بسيطة، اسحب الشاشة للتحديث' : 'Something went wrong, pull to refresh',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14, color: kMuted)),
+          ),
+        ),
+      );
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   T.lang = prefs.getString('lang') ?? 'ar';
@@ -71,12 +91,70 @@ class MenueApp extends StatelessWidget {
         child: child!,
       ),
       theme: buildAppTheme(),
-        home: activated
-            ? HomeScreen(
-                restaurantName: restaurantName ?? '',
-                cachedOrders: cachedOrders)
-            : const ActivateScreen(),
+        home: SplashGate(
+          child: activated
+              ? HomeScreen(
+                  restaurantName: restaurantName ?? '',
+                  cachedOrders: cachedOrders)
+              : const ActivateScreen(),
+        ),
       ),
+    );
+  }
+}
+
+
+// Branded splash: logo and name on the brand background for a moment, then a
+// fade into the app. Orders are already loading behind it (cached list paints
+// at once), so this never delays real work by more than ~1 second.
+class SplashGate extends StatefulWidget {
+  final Widget child;
+  const SplashGate({super.key, required this.child});
+  @override
+  State<SplashGate> createState() => _SplashGateState();
+}
+
+class _SplashGateState extends State<SplashGate> {
+  bool done = false;
+  Timer? t;
+  @override
+  void initState() {
+    super.initState();
+    t = Timer(const Duration(milliseconds: 1100), () {
+      if (mounted) setState(() => done = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 350),
+      child: done
+          ? KeyedSubtree(key: const ValueKey('app'), child: widget.child)
+          : Scaffold(
+              key: const ValueKey('splash'),
+              backgroundColor: Colors.white,
+              body: Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Image.asset('assets/logo.png', height: 130),
+                  const SizedBox(height: 22),
+                  Text(T.s('app_name'),
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.w800, color: kInk)),
+                  const SizedBox(height: 26),
+                  const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.4, color: kBrand)),
+                ]),
+              ),
+            ),
     );
   }
 }

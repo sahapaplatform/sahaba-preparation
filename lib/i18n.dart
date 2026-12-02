@@ -128,8 +128,10 @@ class T {
       'new_order_title': 'طلب جديد 🔔',
       'alarm_test_body': 'الإنذار بيفضل يرن لحد ما تفتح الطلب',
       'setup_alerts_title': 'تنبيهات الطلبات',
-      'setup_alerts_body': 'عشان الإنذار يرن بصوت عالي حتى والتطبيق مقفول: فعّل الإشعارات واستثنِ التطبيق من توفير البطارية. الخطوتين موجودين في الإعدادات.',
+      'setup_alerts_body': 'عشان الإنذار يرن بصوت عالي حتى والموبايل مقفول، في 3 خطوات في الإعدادات: الإشعارات، شاشة التنبيه فوق القفل، واستثناء التطبيق من توفير البطارية. مفيش حاجة هتتفعل غير لما إنت تضغط عليها وتوافق.',
       'setup_now': 'افتح الإعدادات',
+      'fullscreen': 'شاشة التنبيه فوق القفل',
+      'fullscreen_sub': 'عشان الطلب الجديد يظهر على الشاشة حتى والموبايل مقفول',
       'later': 'لاحقًا',
       'block_phone': 'حظر الرقم',
       'unblock_phone': 'فك الحظر',
@@ -257,8 +259,10 @@ class T {
       'new_order_title': 'New order 🔔',
       'alarm_test_body': 'The alarm keeps ringing until the order is opened',
       'setup_alerts_title': 'Order alerts',
-      'setup_alerts_body': 'To make the alarm ring loudly even with the app closed: allow notifications and exempt the app from battery optimization. Both switches are in Settings.',
+      'setup_alerts_body': 'To make the alarm ring loudly even with the phone locked, there are 3 steps in Settings: notifications, alert screen over the lock screen, and battery exemption. Nothing is turned on until you tap it and agree.',
       'setup_now': 'Open settings',
+      'fullscreen': 'Alert screen over the lock screen',
+      'fullscreen_sub': 'So a new order shows on screen even when the phone is locked',
       'later': 'Later',
       'block_phone': 'Block number',
       'unblock_phone': 'Unblock',
@@ -270,4 +274,30 @@ class T {
     },
   };
   static String s(String k) => _m[lang]?[k] ?? k;
+
+  // One place that turns any failure into a short, clear message. Raw
+  // exception text never reaches the screen.
+  static String errOf(Object? e) {
+    final ar = lang == 'ar';
+    final type = e.runtimeType.toString();
+    final text = e.toString();
+    if (type == 'ApiError') {
+      switch (text) {
+        case 'RATE_LIMITED':
+          return ar ? 'طلبات كتير في وقت قصير، استنى لحظة وحاول تاني' : 'Too many requests, wait a moment and try again';
+        case 'UNAUTHENTICATED':
+          return s('session_expired');
+        case 'NOT_FOUND':
+        case 'ORDER_NOT_FOUND':
+          return ar ? 'الطلب أو العنصر ده اتغير، حدّث الشاشة' : 'This item changed, refresh the screen';
+        case 'INVALID_REQUEST':
+          return ar ? 'البيانات مش مظبوطة، راجعها وحاول تاني' : 'The data is not valid, check it and try again';
+      }
+      return s('error');
+    }
+    if (type.contains('Socket') || type.contains('Timeout') || type.contains('ClientException') || type.contains('Handshake')) {
+      return ar ? 'مفيش اتصال بالإنترنت، اتأكد من الشبكة وحاول تاني' : 'No internet connection, check your network and try again';
+    }
+    return s('error');
+  }
 }

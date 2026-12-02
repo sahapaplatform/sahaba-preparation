@@ -52,3 +52,4 @@ keystore/
 
 android/keystore.properties
 android/app/menue-release.keystore
+.firebase/

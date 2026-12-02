@@ -101,3 +101,5 @@ Future<void> stopOrderAlarmFor(String? orderId) async {
   if (orderId != null && orderId.isNotEmpty) ringingOrders.remove(orderId);
   if (ringingOrders.isEmpty) _el?.pause();
 }
+
+Future<void> requestFullScreenPerm() async {}
