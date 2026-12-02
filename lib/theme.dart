@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 // Sahaba green identity (sampled from the logo). Change the brand color here only.
+
 const kBrand = Color(0xFF0F6944);
 const kBrandSoft = Color(0x1A0F6944);
 const kBrandTint = Color(0xFFEFF6F1); // card/section fill on the brand side
@@ -161,5 +162,20 @@ ThemeData buildAppTheme() {
       hourMinuteTextColor: kBrand,
       dayPeriodColor: kBrand.withValues(alpha: 0.12),
     ),
+  );
+}
+
+// Shared branded app bar: سحابة logo next to the screen title.
+PreferredSizeWidget brandedAppBar(String title, {PreferredSizeWidget? bottom}) {
+  return AppBar(
+    title: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Image.asset('assets/logo.png', height: 30),
+        const SizedBox(width: 10),
+        Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
+      ],
+    ),
+    bottom: bottom,
   );
 }

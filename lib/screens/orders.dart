@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,6 +44,11 @@ class OrdersScreenState extends State<OrdersScreen>
   bool failed = false;
   Timer? poll;
   StreamSubscription? sub;
+
+  // Web only: ids of orders already known in 'new'. The first load primes the
+  // set without ringing (they may be old); arrivals after that ring the alarm.
+  final seenNew = <String>{};
+  bool alarmPrimed = false;
 
   static const groups = [
     ['new'],
@@ -92,6 +99,7 @@ class OrdersScreenState extends State<OrdersScreen>
         loading = false;
         failed = false;
       });
+      if (kIsWeb) _ringForNewArrivals();
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('orders_cache', jsonEncode(orders));
@@ -139,19 +147,18 @@ class OrdersScreenState extends State<OrdersScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(T.s('orders')),
-        bottom: TabBar(
-          controller: tabs,
-          tabs: [
-            Tab(text: T.s('tab_new')),
-            Tab(text: T.s('tab_active')),
-            Tab(text: T.s('tab_last')),
-            Tab(text: T.s('tab_done')),
-          ],
-        ),
-      ),
-      body: loading
+      appBar: brandedAppBar(T.s('orders')),
+      // The pill bar sits under the app bar as a body header so it can be a
+      // scrollable row of colored pills instead of cramped text tabs.
+      body: Column(children: [
+        _pillBar(),
+        Expanded(child: _ordersBody()),
+      ]),
+    );
+  }
+
+  Widget _ordersBody() {
+    return loading
           ? const Center(child: CircularProgressIndicator())
           : failed
               ? Center(
@@ -187,8 +194,108 @@ class OrdersScreenState extends State<OrdersScreen>
                         }),
                       ),
                   ],
+                );
+  }
+
+  // Colored status pills (scrollable so long labels never clip on phones),
+  // each with a live count of its orders.
+  Widget _pillBar() {
+    const defs = [
+      ('tab_new', 0xFFD97706),
+      ('tab_active', 0xFF7C3AED),
+      ('tab_last', 0xFF0E7490),
+      ('tab_done', 0xFF4B5563),
+    ];
+    return AnimatedBuilder(
+      animation: tabs,
+      builder: (_, __) => SizedBox(
+        height: 54,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+          itemCount: defs.length,
+          itemBuilder: (_, i) {
+            final (key, hex) = defs[i];
+            final c = Color(hex);
+            final sel = tabs.index == i;
+            final count =
+                orders.where((o) => groups[i].contains(o['status'])).length;
+            return Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: () => tabs.animateTo(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: sel ? c.withValues(alpha: .12) : Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: sel ? c : kLine),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Container(
+                        width: 8,
+                        height: 8,
+                        decoration:
+                            BoxDecoration(color: c, shape: BoxShape.circle)),
+                    const SizedBox(width: 7),
+                    Text(T.s(key),
+                        style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight:
+                                sel ? FontWeight.w700 : FontWeight.w500,
+                            color: sel ? c : kMuted)),
+                    if (count > 0) ...[
+                      const SizedBox(width: 7),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 1),
+                        decoration: BoxDecoration(
+                            color: sel ? c : kLine,
+                            borderRadius: BorderRadius.circular(999)),
+                        child: Text('$count',
+                            style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: sel ? Colors.white : kMuted)),
+                      ),
+                    ],
+                  ]),
                 ),
+              ),
+            );
+          },
+        ),
+      ),
     );
+  }
+
+  // Web-only new-order alarm: the first load primes the known set silently,
+  // later arrivals ring (sound + browser notification) until the order opens.
+  void _ringForNewArrivals() {
+    final newIds = orders
+        .where((o) => o['status'] == 'new')
+        .map((o) => '${o['id']}')
+        .toSet();
+    if (!alarmPrimed) {
+      alarmPrimed = true;
+      seenNew.addAll(newIds);
+      return;
+    }
+    for (final o in orders.where((o) => o['status'] == 'new')) {
+      final id = '${o['id']}';
+      if (seenNew.add(id)) {
+        unawaited(ringOrderAlarm(
+            T.s('new_order_title'), '${T.s('order')} #${o['order_number'] ?? ''}',
+            id: notifIdFor(id), payload: id));
+      }
+    }
+    for (final id in seenNew.difference(newIds)) {
+      unawaited(stopOrderAlarmFor(id));
+    }
+    seenNew.retainAll(newIds);
   }
 }
 

@@ -216,7 +216,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
       cats.putIfAbsent(it['category'] ?? '', () => []).add(it);
     }
     return Scaffold(
-      appBar: AppBar(title: Text(T.s('items'))),
+      appBar: brandedAppBar(T.s('items')),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : failed

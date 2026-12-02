@@ -136,7 +136,7 @@ class _HoursScreenState extends State<HoursScreen> {
   Widget build(BuildContext context) {
     final days = T.lang == 'ar' ? daysAr : daysEn;
     return Scaffold(
-      appBar: AppBar(title: Text(T.s('hours'))),
+      appBar: brandedAppBar(T.s('hours')),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : failed
