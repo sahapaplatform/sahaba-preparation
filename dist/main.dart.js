@@ -97818,10 +97818,10 @@ if(m==null){s=1
 break}p.V(new A.arU(p,b,a,B.d.ea(B.h.k(m.a),2,"0")+":"+B.d.ea(B.h.k(m.b),2,"0")))
 case 1:return A.J(q,r)}})
 return A.K($async$Ds,r)},
-WI(a,b){var s,r=null,q=this.d,p=J.dr(b?q[a].h(0,"opens_at"):q[a].h(0,"closes_at"))
+WI(a,b){var s,r=null,q=this.d,p=J.dr(b?q[a].h(0,"opens_at"):q[a].h(0,"closes_at")),o=p.length>5?B.d.a7(p,0,5):p
 q=A.dR(999)
 s=A.dR(999)
-return A.q1(!1,q,!0,A.hs(r,A.ag(p,r,r,r,r,B.C2,r,r,r),B.D,r,r,new A.dS(B.dS,r,r,s,r,r,B.b7),r,r,r,B.HQ,r,r,r),r,!0,r,r,r,r,r,r,r,r,r,new A.arN(this,a,b),r,r,r,r,r,r,r)},
+return A.q1(!1,q,!0,A.hs(r,A.ag(o,r,r,r,r,B.C2,r,r,r),B.D,r,r,new A.dS(B.dS,r,r,s,r,r,B.b7),r,r,r,B.HQ,r,r,r),r,!0,r,r,r,r,r,r,r,r,r,new A.arN(this,a,b),r,r,r,r,r,r,r)},
 J(a){var s,r,q,p,o,n,m=this,l=null,k="is_closed",j="closed_day",i=$.iB==="ar"?B.Lj:B.lq,h=A.Kx(l,A.ag(A.au("hours"),l,l,l,l,l,l,l,l))
 if(m.e)s=B.eR
 else if(m.f)s=A.dV(A.jn(A.ag(A.au("retry"),l,l,l,l,l,l,l,l),new A.arQ(m),l),l,l)

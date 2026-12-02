@@ -1,23 +1,26 @@
 import 'dart:async';
+import 'dart:html' as html;
 
 import 'package:flutter/material.dart';
 
-// ===================== push (web stubs) =====================
-// On the web there is no FCM/local-notification alarm: orders refresh by
-// polling (orders.dart) and the visibility listener. Every symbol push_native
-// exposes exists here as a no-op so callers compile unchanged.
+// ===================== push (web) =====================
+// Web reality: no FCM/service-worker push here — orders refresh by polling
+// (orders.dart), and the poll rings this alarm for arrivals. Browsers only
+// allow audio and notification permission after a user gesture, so the first
+// tap anywhere warms the sound and asks for permission. When the tab is open,
+// the alarm loops loudly; when hidden, a browser notification pops too. A
+// locked phone or a closed browser cannot ring — that stays the APK's job.
 
 final navKey = GlobalKey<NavigatorState>();
 final orderEvents = StreamController<void>.broadcast();
 final ringingOrders = <String>{};
 
-Future<void> setupPush() async {}
+html.AudioElement? _el;
+html.AudioElement _player() => _el ??= html.AudioElement('assets/assets/order_alarm.mp3')
+  ..preload = 'auto'
+  ..loop = true;
 
-Future<bool> notifPermGranted() async => true;
-
-Future<void> requestNotifPerm() async {}
-
-String fcmConfigLine() => 'web — مفيش إشعارات هنا، الطلبات بتتحدث لوحدها';
+bool _permAsked = false;
 
 // Same stable per-order id as the native build.
 int notifIdFor(String? orderId) {
@@ -30,6 +33,39 @@ int notifIdFor(String? orderId) {
   return h;
 }
 
+Future<void> setupPush() async {
+  // Warm the audio element (some browsers cache it after the first fetch).
+  _player();
+  html.window.addEventListener('pointerdown', (_) {
+    // Muted play+pause inside a real gesture unlocks later loud playback.
+    final a = _player();
+    a.muted = true;
+    a.play().then((_) {
+      a.pause();
+      a.currentTime = 0;
+      a.muted = false;
+    }).catchError((_) {});
+    if (!_permAsked && html.Notification.supported) {
+      _permAsked = true;
+      if (html.Notification.permission == 'default') {
+        html.Notification.requestPermission();
+      }
+    }
+  });
+}
+
+Future<bool> notifPermGranted() async =>
+    html.Notification.supported && html.Notification.permission == 'granted';
+
+Future<void> requestNotifPerm() async {
+  if (html.Notification.supported) {
+    _permAsked = true;
+    await html.Notification.requestPermission();
+  }
+}
+
+String fcmConfigLine() => 'web — الطلبات بتتحدث بالبولينج، والإنذار بيرن وهي الصفحة مفتوحة';
+
 Future<void> registerPushToken({bool manual = false}) async {}
 
 Future<void> unregisterPushToken() async {}
@@ -37,8 +73,31 @@ Future<void> unregisterPushToken() async {}
 Future<void> setPushStatus(String s) async {}
 
 Future<void> ringOrderAlarm(String title, String body,
-    {int id = 424242, int repeats = 15, String payload = ''}) async {}
+    {int id = 424242, int repeats = 15, String payload = ''}) async {
+  ringingOrders.add(payload.isNotEmpty ? payload : '$id');
+  try {
+    await _player().play();
+  } catch (_) {
+    // No user gesture yet: the browser blocked sound; the notification path
+    // below may still alert, and the next poll retries the ring.
+  }
+  if (html.Notification.supported &&
+      html.Notification.permission == 'granted' &&
+      html.document.hidden == true) {
+    final n = html.Notification(title,
+        body: body, tag: 'menue-order-$payload', icon: 'icons/Icon-192.png');
+    n.onClick.listen((_) => n.close());
+  }
+  orderEvents.add(null);
+}
 
-Future<void> stopOrderAlarm() async {}
+Future<void> stopOrderAlarm() async {
+  ringingOrders.clear();
+  _el?.pause();
+}
 
-Future<void> stopOrderAlarmFor(String? orderId) async {}
+// Stops the alarm for ONE order only; other new orders keep ringing.
+Future<void> stopOrderAlarmFor(String? orderId) async {
+  if (orderId != null && orderId.isNotEmpty) ringingOrders.remove(orderId);
+  if (ringingOrders.isEmpty) _el?.pause();
+}

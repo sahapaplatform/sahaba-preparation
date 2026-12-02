@@ -113,7 +113,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final df = intl.DateFormat('yyyy-MM-dd');
     return Scaffold(
-      appBar: AppBar(title: Text(T.s('settings'))),
+      appBar: brandedAppBar(T.s('settings')),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         Card(
           child: ListTile(
@@ -216,7 +216,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(
               leading: const Icon(Icons.language),
               title: Text(T.s('language')),
-              subtitle: Text(T.lang == 'ar' ? 'English' : 'العربية'),
+              subtitle: Text(T.lang == 'ar' ? 'العربية' : 'English'),
               onTap: () async {
                 T.lang = T.lang == 'ar' ? 'en' : 'ar';
                 langNotifier.value = T.lang;
