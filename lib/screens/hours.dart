@@ -113,8 +113,9 @@ class _HoursScreenState extends State<HoursScreen> {
   }
 
   Widget _timeChip(int day, bool open) {
-    final v = (open ? hours[day]['opens_at'] : hours[day]['closes_at'])
+    final raw = (open ? hours[day]['opens_at'] : hours[day]['closes_at'])
         .toString();
+    final v = raw.length > 5 ? raw.substring(0, 5) : raw;
     return InkWell(
       borderRadius: BorderRadius.circular(999),
       onTap: () => pickTime(day, open),
