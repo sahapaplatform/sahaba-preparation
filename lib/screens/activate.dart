@@ -56,7 +56,10 @@ class _ActivateScreenState extends State<ActivateScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -95,6 +98,8 @@ class _ActivateScreenState extends State<ActivateScreen> {
                 ),
               ),
             ],
+          ),
+            ),
           ),
         ),
       ),

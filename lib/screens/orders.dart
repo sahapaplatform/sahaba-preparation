@@ -169,8 +169,14 @@ class OrdersScreenState extends State<OrdersScreen>
                               .toList();
                           if (list.isEmpty) {
                             return ListView(children: [
-                              const SizedBox(height: 120),
-                              Center(child: Text(T.s('no_orders')))
+                              const SizedBox(height: 140),
+                              const Icon(Icons.receipt_long,
+                                  size: 56, color: kLine),
+                              const SizedBox(height: 12),
+                              Center(
+                                  child: Text(T.s('no_orders'),
+                                      style: const TextStyle(
+                                          fontSize: 15, color: kMuted))),
                             ]);
                           }
                           return ListView.builder(

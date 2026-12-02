@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../i18n.dart';
+import '../theme.dart';
 
 // ===================== hours =====================
 
@@ -111,6 +112,25 @@ class _HoursScreenState extends State<HoursScreen> {
     });
   }
 
+  Widget _timeChip(int day, bool open) {
+    final v = (open ? hours[day]['opens_at'] : hours[day]['closes_at'])
+        .toString();
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: () => pickTime(day, open),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: kBrandTint,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(v,
+            style: const TextStyle(
+                fontSize: 13.5, fontWeight: FontWeight.w700, color: kBrand)),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final days = T.lang == 'ar' ? daysAr : daysEn;
@@ -129,37 +149,54 @@ class _HoursScreenState extends State<HoursScreen> {
                         load();
                       },
                       child: Text(T.s('retry'))))
-              : ListView(children: [
-              for (var d = 0; d < 7; d++)
-                ListTile(
-                  title: Text(days[d]),
-                  subtitle: hours[d]['is_closed'] == true
-                      ? Text(T.s('closed_day'))
-                      : Text(
-                          '${hours[d]['opens_at']} - ${hours[d]['closes_at']}'),
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (hours[d]['is_closed'] != true) ...[
-                      IconButton(
-                          icon: const Icon(Icons.login),
-                          tooltip: T.s('from'),
-                          onPressed: () => pickTime(d, true)),
-                      IconButton(
-                          icon: const Icon(Icons.logout),
-                          tooltip: T.s('to'),
-                          onPressed: () => pickTime(d, false)),
-                    ],
-                    Switch(
-                        value: hours[d]['is_closed'] != true,
-                        onChanged: (v) =>
-                            setState(() => hours[d]['is_closed'] = !v)),
-                  ]),
-                ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: FilledButton(
-                    onPressed: saving ? null : save,
-                    child: Text(T.s('save'))),
+              : ListView(padding: const EdgeInsets.all(12), children: [
+              Card(
+                child: Column(children: [
+                  for (var d = 0; d < 7; d++) ...[
+                    if (d > 0) const Divider(height: 1, indent: 14, endIndent: 14),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 9),
+                      child: Row(children: [
+                        SizedBox(
+                          width: 64,
+                          child: Text(days[d],
+                              style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: hours[d]['is_closed'] == true
+                                      ? kMuted
+                                      : kInk)),
+                        ),
+                        if (hours[d]['is_closed'] == true)
+                          Text(T.s('closed_day'),
+                              style: const TextStyle(
+                                  fontSize: 13.5,
+                                  color: kMuted,
+                                  fontStyle: FontStyle.italic))
+                        else ...[
+                          _timeChip(d, true),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6),
+                            child: Text('—',
+                                style: TextStyle(color: kMuted)),
+                          ),
+                          _timeChip(d, false),
+                        ],
+                        const Spacer(),
+                        Switch(
+                            value: hours[d]['is_closed'] != true,
+                            onChanged: (v) =>
+                                setState(() => hours[d]['is_closed'] = !v)),
+                      ]),
+                    ),
+                  ],
+                ]),
               ),
+              const SizedBox(height: 14),
+              FilledButton(
+                  onPressed: saving ? null : save,
+                  child: Text(T.s('save'))),
             ]),
     );
   }
