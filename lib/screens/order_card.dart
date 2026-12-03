@@ -175,7 +175,8 @@ class _OrderSheetState extends State<OrderSheet> {
         nextLabel = o['order_type'] == 'delivery'
             ? T.s('out_delivery')
             : T.s('delivered');
-      } else if (status == 'out_for_delivery') {
+      } else if (status == 'out_for_delivery' && !(o['delivery_by'] == 'sahaba' && o['order_type'] == 'delivery')) {
+        // Sahaba delivers: only the courier (delivery code) completes it, so the restaurant gets no "delivered" button.
         nextAction = 'delivered';
         nextLabel = T.s('delivered');
       }
