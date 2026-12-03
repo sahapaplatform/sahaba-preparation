@@ -106,7 +106,7 @@ void main() {
       ['الحالة', 'متصل بخدمة الإشعارات'],
       ['المشروع', 'menue-df707'],
       ['التطبيق', '1:1023456789012:android:abcd1234'],
-      ['المفتاح', '...Xy9kQ2'],
+      ['المفتاح', '\u200E...Xy9kQ2'],
     ];
     await tester.pumpWidget(_wrap(Scaffold(
       body: Center(
