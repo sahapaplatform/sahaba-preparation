@@ -26,7 +26,11 @@ class Updater {
 
   static Future<int> _myBuild() async {
     final info = await PackageInfo.fromPlatform();
-    return int.tryParse(info.buildNumber) ?? 0;
+    final raw = int.tryParse(info.buildNumber) ?? 0;
+    // Split-per-abi APKs carry an ABI offset in the version code (armeabi
+    // +1000, arm64 +2000); compare the shared base build number so both ABIs
+    // update correctly against version.json.
+    return raw >= 1000 ? raw % 1000 : raw;
   }
 
   static Future<void> showUpdateDialog(BuildContext context,
