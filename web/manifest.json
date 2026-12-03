@@ -1,6 +1,6 @@
 {
-    "name": "منيو — طلبات المطعم",
-    "short_name": "طلبات المطعم",
+    "name": "استقبال طلبات المتجر",
+    "short_name": "استقبال الطلبات",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",

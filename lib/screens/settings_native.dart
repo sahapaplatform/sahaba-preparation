@@ -4,11 +4,45 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../i18n.dart';
 import '../push.dart';
+import '../updater.dart';
 
 // ===================== settings tiles: native only =====================
 // These tiles drive Android notification channels, the alarm test and system
 // intents, so the web build never compiles them (conditional import in
 // settings.dart).
+
+// Readable Arabic label/value rows for the notification diagnostics dialog.
+// Kept as its own widget so the dialog is testable without Firebase.
+class PushDiagRows extends StatelessWidget {
+  final List<List<String>> rows;
+  const PushDiagRows({super.key, required this.rows});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final r in rows)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${r[0]}:',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(r[1],
+                      style:
+                          const TextStyle(fontSize: 13.5, height: 1.35)),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 List<Widget> nativeSettingsTiles(BuildContext context, void Function() refresh) => [
       ListTile(
@@ -30,6 +64,28 @@ List<Widget> nativeSettingsTiles(BuildContext context, void Function() refresh) 
         leading: const Icon(Icons.info_outline),
         title: Text(T.s('push_diag_title')),
         subtitle: Text(fcmConfigLine()),
+        onTap: () async {
+          final rows = fcmDiagRows();
+          if (!context.mounted) return;
+          await showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(T.s('push_diag_title')),
+              content: PushDiagRows(rows: rows),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: Text(T.s('back'))),
+              ],
+            ),
+          );
+        },
+      ),
+      ListTile(
+        leading: const Icon(Icons.system_update_alt),
+        title: Text(T.s('app_update')),
+        subtitle: Text(T.s('app_update_sub')),
+        onTap: () => Updater.checkManual(context),
       ),
       ListTile(
         leading: const Icon(Icons.volume_up),
