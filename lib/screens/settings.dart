@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,11 +28,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Map<String, dynamic>? sub;
   Map<String, dynamic>? bill;
   bool loading = true;
+  Timer? _billPoll;
 
   @override
   void initState() {
     super.initState();
     load();
+    // Keep the billing card in sync with the admin panel while this screen is
+    // open: flipping "hide accounts card" there applies here within seconds,
+    // no app restart needed.
+    _billPoll = Timer.periodic(const Duration(seconds: 8), (_) => _refreshBill());
+  }
+
+  @override
+  void dispose() {
+    _billPoll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshBill() async {
+    try {
+      final b = await Api.call('GET', 'app/billing');
+      final nb = Map<String, dynamic>.from(b);
+      if (mounted && jsonEncode(nb) != jsonEncode(bill)) {
+        setState(() => bill = nb);
+      }
+    } catch (_) {}
   }
 
   Future<void> load() async {
