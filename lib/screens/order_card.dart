@@ -201,6 +201,7 @@ class _OrderSheetState extends State<OrderSheet> {
     final customerNotes = '${o['customer_notes'] ?? ''}';
     var cancelReason = status == 'cancelled' ? '${o['cancellation_reason'] ?? ''}'.trim() : '';
     final pickupCode = '${o['pickup_code'] ?? ''}';
+    final returnCode = '${o['return_code'] ?? ''}';
     if (cancelReason == 'customer_cancelled') cancelReason = T.s('cancelled_by_customer');
 
     Widget secHeader(IconData icon, String t) => Padding(
@@ -496,6 +497,35 @@ class _OrderSheetState extends State<OrderSheet> {
                           ),
                       ],
                     ),
+                  ),
+                ]),
+              ),
+
+            if (returnCode.isNotEmpty)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(top: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.orange.shade200),
+                ),
+                child: Row(children: [
+                  Icon(Icons.assignment_return_outlined, size: 20, color: Colors.orange.shade800),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(T.s('return_code'),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: kInk)),
+                      Text(T.s('return_code_hint'),
+                          style: const TextStyle(fontSize: 11.5, color: kMuted)),
+                    ]),
+                  ),
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(returnCode,
+                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 3, color: Colors.orange.shade900)),
                   ),
                 ]),
               ),
