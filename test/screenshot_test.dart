@@ -19,7 +19,8 @@ Future<void> _loadArabicFont() async {
     ..addFont(Future<ByteData>.value(ByteData.view(bytes.buffer)));
   await loader.load();
   // The test binding does not load the icon font by itself in golden mode.
-  final icons = File('/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf')
+  final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '/tmp/flutter';
+  final icons = File('$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf')
       .readAsBytesSync();
   final iconLoader = FontLoader('MaterialIcons')
     ..addFont(Future<ByteData>.value(ByteData.view(icons.buffer)));
