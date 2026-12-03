@@ -64,7 +64,12 @@ Future<void> requestNotifPerm() async {
   }
 }
 
-String fcmConfigLine() => 'web — الطلبات بتتحدث بالبولينج، والإنذار بيرن وهي الصفحة مفتوحة';
+String fcmConfigLine() => 'نسخة المتصفح — الطلبات بتتحدث تلقائيًا';
+
+List<List<String>> fcmDiagRows() => [
+      ['الحالة', 'نسخة المتصفح'],
+      ['التفاصيل', 'الطلبات بتتحدث تلقائيًا، والإنذار بيرن وهي الصفحة مفتوحة'],
+    ];
 
 Future<void> registerPushToken({bool manual = false}) async {}
 

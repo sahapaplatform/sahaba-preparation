@@ -174,17 +174,34 @@ Future<void> setPushStatus(String s) async {
   } catch (_) {}
 }
 
-// What the app is actually running with: if the embedded Firebase config is
-// wrong, this line says so without needing a debugger.
+// One readable Arabic line for the Settings tile: connected or not, no raw
+// key/value dumps. Details live in fcmDiagRows behind a tap.
 String fcmConfigLine() {
+  try {
+    Firebase.app();
+    return 'الإشعارات متصلة وشغالة';
+  } catch (e) {
+    return 'خدمة الإشعارات مش متظبطة';
+  }
+}
+
+// Label/value pairs shown in the diagnostics dialog: enough to confirm the app
+// runs against the right Firebase project, in Arabic with readable labels.
+List<List<String>> fcmDiagRows() {
   try {
     final o = Firebase.app().options;
     final k = o.apiKey;
     final tail = k.length > 6 ? k.substring(k.length - 6) : k;
-    final app = o.appId.split(':').last;
-    return 'project=${o.projectId} app=$app key=...$tail';
+    return [
+      ['الحالة', 'متصل بخدمة الإشعارات'],
+      ['المشروع', o.projectId],
+      ['التطبيق', o.appId.split(':').last],
+      ['المفتاح', '\u200E...$tail'],
+    ];
   } catch (e) {
-    return 'خدمة الإشعارات مش متظبطة';
+    return [
+      ['الحالة', 'خدمة الإشعارات مش متظبطة'],
+    ];
   }
 }
 

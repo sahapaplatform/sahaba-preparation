@@ -32,7 +32,7 @@ void main() {
       'language','logout','retry','error','items_empty','available','st_new','st_confirmed',
       'st_preparing','st_ready','st_out_for_delivery','st_delivered','st_cancelled','payment',
       'method_cash','method_card','method_wallet','time','session_expired','back',
-      'confirm_cancel','push_status_title','push_status_none','push_diag_title','notif_blocked',
+      'confirm_cancel','push_status_title','push_status_none','push_diag_title','app_update','app_update_sub','notif_blocked',
       'open_settings','alarm_test','alarm_test_sub','alarm_test_title','alarm_test_body',
       'setup_alerts_title','setup_alerts_body','setup_now','later',
       'block_phone','unblock_phone','block_confirm','blocked_done','unblocked_done','blocked_list','blocked_empty',
@@ -62,8 +62,9 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const app.MenueApp(activated: false));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1300)); // past the splash
     expect(find.text('تفعيل التطبيق'), findsOneWidget);
-    expect(find.text('اكتب كود المطعم'), findsOneWidget);
+    expect(find.text('اكتب كود المتجر'), findsOneWidget);
     expect(find.text('تفعيل'), findsOneWidget);
     expect(Directionality.of(tester.element(find.text('تفعيل التطبيق'))),
         TextDirection.rtl);
@@ -72,7 +73,7 @@ void main() {
     // when it is recreated; the strings themselves must be translated.
     app.T.lang = 'en';
     expect(app.T.s('activate_title'), 'Activate app');
-    expect(app.T.s('activate_hint'), 'Enter restaurant code');
+    expect(app.T.s('activate_hint'), 'Enter store code');
     app.T.lang = 'ar';
   });
 
@@ -80,6 +81,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const app.MenueApp(activated: false));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1300)); // past the splash
     await tester.enterText(find.byType(TextField), 'nope');
     await tester.tap(find.text('تفعيل'));
     await tester.pump(); // busy
