@@ -450,6 +450,22 @@ class _OrderSheetState extends State<OrderSheet> {
                 ]),
               ),
 
+            if ('${o['courier_name'] ?? ''}'.isNotEmpty && isOpen)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(children: [
+                  const Icon(Icons.two_wheeler_rounded, size: 20, color: kBrand),
+                  const SizedBox(width: 8),
+                  Text('${T.s('courier')}: ${o['courier_name']}',
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: kInk)),
+                  const SizedBox(width: 10),
+                  Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: SelectableText('${o['courier_phone'] ?? ''}',
+                          style: const TextStyle(fontSize: 13.5, color: kMuted))),
+                ]),
+              ),
+
             if (pickupCode.isNotEmpty && isOpen)
               Container(
                 width: double.infinity,
