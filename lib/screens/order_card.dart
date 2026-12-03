@@ -170,11 +170,14 @@ class _OrderSheetState extends State<OrderSheet> {
         nextAction = 'ready';
         nextLabel = T.s('ready');
       } else if (status == 'ready') {
-        nextAction =
-            o['order_type'] == 'delivery' ? 'out_for_delivery' : 'delivered';
-        nextLabel = o['order_type'] == 'delivery'
-            ? T.s('out_delivery')
-            : T.s('delivered');
+        // Sahaba delivers: the courier's pickup code moves the order to out_for_delivery, so the restaurant gets no button.
+        if (!(o['delivery_by'] == 'sahaba' && o['order_type'] == 'delivery')) {
+          nextAction =
+              o['order_type'] == 'delivery' ? 'out_for_delivery' : 'delivered';
+          nextLabel = o['order_type'] == 'delivery'
+              ? T.s('out_delivery')
+              : T.s('delivered');
+        }
       } else if (status == 'out_for_delivery' && !(o['delivery_by'] == 'sahaba' && o['order_type'] == 'delivery')) {
         // Sahaba delivers: only the courier (delivery code) completes it, so the restaurant gets no "delivered" button.
         nextAction = 'delivered';
