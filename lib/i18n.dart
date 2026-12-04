@@ -308,6 +308,14 @@ class T {
           return ar ? 'الطلب أو العنصر ده اتغير، حدّث الشاشة' : 'This item changed, refresh the screen';
         case 'INVALID_REQUEST':
           return ar ? 'البيانات مش مظبوطة، راجعها وحاول تاني' : 'The data is not valid, check it and try again';
+        case 'PICKUP_DONE':
+          return ar
+              ? 'المندوب استلم الطلب خلاص، مينفعش يتلغي من هنا. لو فيه مشكلة كلّم الدعم'
+              : 'The courier already picked the order up, it cannot be cancelled here. Contact support if there is a problem';
+        case 'CASH_COLLECT_RETIRED':
+          return ar
+              ? 'تحصيل الكاش بقى تلقائي عند التسليم، مفيش حاجة تتعمل هنا'
+              : 'Cash is recorded automatically on delivery now, nothing to do here';
       }
       return s('error');
     }

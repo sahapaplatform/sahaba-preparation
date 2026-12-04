@@ -156,6 +156,11 @@ class _OrderSheetState extends State<OrderSheet> {
 
     // ---- status actions: one clear primary step per status ----
     final isOpen = !['delivered', 'cancelled'].contains(status);
+    // Sahaba delivers: after the courier confirms pickup the store cannot cancel any more; the problem goes to
+    // support as a failed-order request (admin decides). The server refuses it too.
+    final cancelAllowed = isOpen &&
+        !(o['delivery_by'] == 'sahaba' &&
+            (o['pickup_verified_at'] != null || status == 'out_for_delivery'));
     final actionButtons = <Widget>[];
     if (isOpen) {
       String? nextAction;
@@ -632,14 +637,15 @@ class _OrderSheetState extends State<OrderSheet> {
                 if (i > 0) const SizedBox(height: 8),
                 actionButtons[i],
               ],
-              Center(
-                child: TextButton(
-                    onPressed: cancelFlow,
-                    child: Text(T.s('cancel'),
-                        style: const TextStyle(
-                            color: Colors.red,
-                            fontWeight: FontWeight.w600))),
-              ),
+              if (cancelAllowed)
+                Center(
+                  child: TextButton(
+                      onPressed: cancelFlow,
+                      child: Text(T.s('cancel'),
+                          style: const TextStyle(
+                              color: Colors.red,
+                              fontWeight: FontWeight.w600))),
+                ),
             ] else
               const SizedBox(height: 4),
           ]),
