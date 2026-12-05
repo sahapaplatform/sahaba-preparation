@@ -114,7 +114,14 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
       await f;
     } catch (_) {}
     if (identical(_BlockedCache.inflight, f)) _BlockedCache.inflight = null;
-    if (mounted) setState(() => _apply(_BlockedCache.items));
+    if (mounted) {
+      setState(() {
+        _apply(_BlockedCache.items);
+        // لو الطلب فشل أو خلص من غير قيمة: الصف يبقى شغال بدل ما يفضل
+        // «بنتأكد…» للأبد.
+        loading = false;
+      });
+    }
   }
 
   Future<void> _load() async {
