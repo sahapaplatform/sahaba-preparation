@@ -601,6 +601,20 @@ class _OrderSheetState extends State<OrderSheet> {
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(999)),
                         ),
+                        // الكاش بيتقفل لوحده عند التسليم، فالشيت لازم يبان فيه إن الطلب مدفوع
+                        if ('${o['payment_status']}' == 'paid')
+                          Chip(
+                            avatar: Icon(Icons.check_circle_outline,
+                                size: 16, color: kBrand),
+                            label: Text(T.s('paid'),
+                                style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600)),
+                            backgroundColor: kBrandTint,
+                            side: BorderSide.none,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(999)),
+                          ),
                       ]),
                       const SizedBox(height: 12),
                       totalRow(T.s('subtotal'), money(o['subtotal'])),
