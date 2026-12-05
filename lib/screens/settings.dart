@@ -28,6 +28,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Map<String, dynamic>? sub;
   Map<String, dynamic>? bill;
   bool loading = true;
+  bool accountsHidden = false; // الأدمن قفل كارت الحسابات: مفيش كارت اشتراك ولا حسابات
   Timer? _billPoll;
 
   @override
@@ -50,13 +51,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final b = await Api.call('GET', 'app/billing');
       final nb = Map<String, dynamic>.from(b);
-      if (mounted && jsonEncode(nb) != jsonEncode(bill)) {
+      if (mounted && accountsHidden) {
+        accountsHidden = false; // الأدمن رجّع الكارت: نحمّل الاشتراك تاني
+        load();
+      } else if (mounted && jsonEncode(nb) != jsonEncode(bill)) {
         setState(() => bill = nb);
       }
     } catch (e) {
       // الأدمن قفل كارت الحسابات للمتجر: الكارت يختفي على طول، مش يستنى إعادة تشغيل
-      if (e is ApiError && e.code == 'STORE_ACCOUNTS_HIDDEN' && mounted && bill != null) {
-        setState(() => bill = null);
+      if (e is ApiError && e.code == 'STORE_ACCOUNTS_HIDDEN' && mounted && (bill != null || !accountsHidden)) {
+        setState(() {
+          bill = null;
+          accountsHidden = true;
+        });
       }
     }
   }
@@ -72,8 +79,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           loading = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => loading = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          loading = false;
+          if (e is ApiError && e.code == 'STORE_ACCOUNTS_HIDDEN') accountsHidden = true;
+        });
+      }
     }
     try {
       final b = await Api.call('GET', 'app/billing');
@@ -204,6 +216,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 12),
         Builder(builder: (context) {
+          if (accountsHidden) return const SizedBox.shrink();
           final c = subColor();
           return Card(
             color: c.withValues(alpha: 0.05),
