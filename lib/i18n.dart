@@ -149,6 +149,7 @@ class T {
       'unblocked_done': 'الحظر اتفك',
       'blocked_list': 'الأرقام المحظورة',
       'blocked_empty': 'مفيش أرقام محظورة',
+      'checking': 'بنتأكد…',
     },
     'en': {
       'app_name': 'Store Order Reception',
@@ -289,6 +290,7 @@ class T {
       'unblocked_done': 'Number unblocked',
       'blocked_list': 'Blocked numbers',
       'blocked_empty': 'No blocked numbers',
+      'checking': 'Checking…',
     },
   };
   static String s(String k) => _m[lang]?[k] ?? k;
