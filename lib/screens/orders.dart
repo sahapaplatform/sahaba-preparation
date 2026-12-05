@@ -184,7 +184,6 @@ class OrdersScreenState extends State<OrdersScreen>
     }
   }
 
-  @override
   // Kept separate from the order list so a failed plan read never blocks orders.
   Future<void> _loadPlan() async {
     try {
