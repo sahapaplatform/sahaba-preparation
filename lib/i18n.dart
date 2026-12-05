@@ -16,6 +16,7 @@ class T {
       'activate_hint': 'اكتب كود المتجر',
       'activate_btn': 'تفعيل',
       'activate_bad': 'الكود غلط، تأكد وحاول تاني',
+      'store_deactivated': 'المتجر موقوف حاليًا عن العمل، مش هيستقبل طلبات. كلم الدعم.',
       'orders': 'الطلبات',
       'items': 'الأصناف',
       'hours': 'المواعيد',
@@ -157,6 +158,7 @@ class T {
       'activate_hint': 'Enter store code',
       'activate_btn': 'Activate',
       'activate_bad': 'Wrong code, check and try again',
+      'store_deactivated': 'This store is deactivated and cannot receive orders. Contact support.',
       'orders': 'Orders',
       'items': 'Items',
       'hours': 'Hours',
@@ -307,6 +309,8 @@ class T {
           return ar ? 'طلبات كتير في وقت قصير، استنى لحظة وحاول تاني' : 'Too many requests, wait a moment and try again';
         case 'UNAUTHENTICATED':
           return s('session_expired');
+        case 'STORE_DEACTIVATED':
+          return s('store_deactivated');
         case 'NOT_FOUND':
         case 'ORDER_NOT_FOUND':
           return ar ? 'الطلب أو العنصر ده اتغير، حدّث الشاشة' : 'This item changed, refresh the screen';
