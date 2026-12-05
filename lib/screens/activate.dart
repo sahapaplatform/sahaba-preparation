@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api.dart';
+import '../secure_store.dart';
 import '../i18n.dart';
 import '../push.dart';
 import 'home.dart';
@@ -32,7 +33,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
           body: {'code': ctrl.text.trim()}, auth: false);
       Api.token = j['token'];
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('token', j['token']);
+      await SecureStore.writeToken(j['token']);
       await prefs.setString(
           'restaurant_name', j['restaurant']?['name'] ?? '');
       await prefs.setString(
