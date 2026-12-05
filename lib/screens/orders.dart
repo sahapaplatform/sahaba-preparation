@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../secure_store.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -152,8 +153,7 @@ class OrdersScreenState extends State<OrdersScreen>
       // newest 60 orders: a big list must not be re-serialised every poll.
       if (changed) {
         try {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('orders_cache',
+          await SecureStore.writeCache(
               jsonEncode(orders.length > 60 ? orders.sublist(0, 60) : orders));
         } catch (_) {}
       }
