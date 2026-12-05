@@ -7,6 +7,9 @@ import '../i18n.dart';
 class _BlockedCache {
   static List<Map<String, dynamic>>? items;
   static Future<void>? inflight;
+  // حاولنا نجيب القائمة مرة على الأقل (نجحت أو فشلت). بعد المحاولة الأولى
+  // الصف بيشتغل بالزرار على طول بدل ما يفضل على سطر «بنتأكد…».
+  static bool tried = false;
 }
 
 /// Phone numbers this restaurant blocked from ordering, with an unblock button.
@@ -83,7 +86,7 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
   String? blockedId;
   bool ask = false; // تأكيد جوه نفس الشيت، مش dialog فوقه
   bool busy = false;
-  bool loading = _BlockedCache.items == null;
+  bool loading = _BlockedCache.items == null && !_BlockedCache.tried;
 
   @override
   void initState() {
@@ -119,7 +122,7 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
         _apply(_BlockedCache.items);
         // لو الطلب فشل أو خلص من غير قيمة: الصف يبقى شغال بدل ما يفضل
         // «بنتأكد…» للأبد.
-        loading = false;
+        loading = _BlockedCache.items == null && !_BlockedCache.tried;
       });
     }
   }
@@ -133,6 +136,8 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
           .toList();
     } catch (_) {
       // شبكة بطيئة أو مقطوعة: القيمة المحفوظة بتفضل زي ما هي، والصف بيفضل شغال عليها.
+    } finally {
+      _BlockedCache.tried = true;
     }
   }
 
