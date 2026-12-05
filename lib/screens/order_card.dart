@@ -119,9 +119,15 @@ class _OrderSheetState extends State<OrderSheet> {
   }
 
   Future<void> cancelFlow() async {
+    // modal واحد في المرة: الشيت بيتقفل الأول وبعدين نسأل عن سبب الإلغاء
+    final pageCtx = navKey.currentContext;
+    final onAct = widget.onAct;
+    final orderId = widget.o['id'];
+    Navigator.of(context).pop();
+    if (pageCtx == null) return;
     final c = TextEditingController();
     final ok = await showDialog<bool>(
-      context: context,
+      context: pageCtx,
       builder: (ctx) => AlertDialog(
         title: Text(T.s('cancel')),
         content: TextField(
@@ -138,7 +144,16 @@ class _OrderSheetState extends State<OrderSheet> {
         ],
       ),
     );
-    if (ok == true) await doAct('cancelled', reason: c.text.trim());
+    if (ok != true) return;
+    try {
+      await onAct(orderId, 'cancelled', reason: c.text.trim());
+    } catch (e) {
+      final ctx2 = navKey.currentContext;
+      if (ctx2 != null) {
+        ScaffoldMessenger.of(ctx2)
+            .showSnackBar(SnackBar(content: Text(T.errOf(e))));
+      }
+    }
   }
 
   @override
