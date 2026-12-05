@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 
+import 'secure_store.dart';
+
 import 'i18n.dart';
 import 'push.dart';
 import 'screens/activate.dart';
@@ -40,11 +42,11 @@ class Api {
       token = j['token'] as String;
       final prefs = await SharedPreferences.getInstance();
       // تفعيل جديد بيبدأ بجلسة realtime جديدة، مش بتوكن جهاز قديم على نفس المتصفح
-      await prefs.remove('rt_refresh');
+      await SecureStore.deleteRtRefresh();
       // وكاش الطلبات واسم المتجر بتوع المتجر القديم ميفضلوش على نفس المتصفح
       await prefs.remove('orders_cache');
       await prefs.remove('restaurant_name');
-      await prefs.setString('token', token!);
+      await SecureStore.writeToken(token!);
       return true;
     } catch (_) {
       return false;
@@ -54,10 +56,10 @@ class Api {
   static Future<void> forceLogout() async {
     token = null;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('token');
+    await SecureStore.deleteToken();
     // جلسة الـrealtime بتاعة الجهاز مالهاش لازمة بعد الخروج: لو متجر تانى اتفعّل على نفس
     // المتصفح مش هيقرا توكن refresh قديم ويجيب جلسة مربوطة بالجهاز القديم
-    await prefs.remove('rt_refresh');
+    await SecureStore.deleteRtRefresh();
     // وكاش الطلبات بيترسم أول ما التطبيق يفتح، فلو فضل المتجر الجديد هيشوف طلبات المتجر القديم
     await prefs.remove('orders_cache');
     await prefs.remove('restaurant_name');
