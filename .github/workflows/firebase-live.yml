@@ -7,6 +7,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+# نشر واحد بس في نفس الوقت لكل مستودع: كوميتين ورا بعض مابيعملوش نشر متوازي،
+# والأقدم بيتلغي لصالح الأحدث بدل ما ينزل الـlive بعد اللي بعده.
+concurrency:
+  group: firebase-live-${{ github.repository }}
+  cancel-in-progress: true
 jobs:
   deploy:
     if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success') }}
