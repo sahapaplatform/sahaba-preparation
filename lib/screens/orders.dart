@@ -47,6 +47,8 @@ class OrdersScreenState extends State<OrdersScreen>
   String? _lastSync;
   StreamSubscription? sub;
   int statusTab = 0;
+  // Plan usage for the free-trial banner: the API fills this in on every load.
+  Map<String, dynamic>? planInfo;
 
   // Web only: ids of orders already known in 'new'. The first load primes the
   // set without ringing (they may be old); arrivals after that ring the alarm.
@@ -94,6 +96,7 @@ class OrdersScreenState extends State<OrdersScreen>
   }
 
   Future<void> load({bool quiet = false, bool full = false}) async {
+    _loadPlan();
     if (!quiet) setState(() {
       loading = true;
       failed = false;
@@ -182,6 +185,17 @@ class OrdersScreenState extends State<OrdersScreen>
   }
 
   @override
+  // Kept separate from the order list so a failed plan read never blocks orders.
+  Future<void> _loadPlan() async {
+    try {
+      final j = await Api.call('GET', 'app/subscription');
+      if (!mounted) return;
+      setState(() => planInfo = j['subscription'] is Map
+          ? Map<String, dynamic>.from(j['subscription'])
+          : null);
+    } catch (_) {}
+  }
+
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: brandedAppBar(T.s('orders')),
@@ -196,6 +210,17 @@ class OrdersScreenState extends State<OrdersScreen>
             child: Text(T.s('offline_banner'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 12.5, color: Color(0xFF8A5A00))),
+          ),
+        if (planInfo?['cap_reached'] == true)
+          Container(
+            width: double.infinity,
+            color: const Color(0xFFFDECEC),
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+            child: Text(
+                T.s('cap_banner')
+                    .replaceAll('{n}', '${planInfo!['monthly_order_cap'] ?? ''}'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12.5, color: Color(0xFF9B1C1C))),
           ),
         _pillBar(),
         Expanded(child: _ordersBody()),
