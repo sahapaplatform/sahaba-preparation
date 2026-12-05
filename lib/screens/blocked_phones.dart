@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
 
+/// آخر قائمة محظورين جاية من السيرفر. مشتركة بين كل شيتات الطلبات،
+/// عشان صف «حظر الرقم» يظهر فورًا بدل ما يستنى أول طلب شبكة بارد.
+class _BlockedCache {
+  static List<Map<String, dynamic>>? items;
+  static Future<void>? inflight;
+}
+
 /// Phone numbers this restaurant blocked from ordering, with an unblock button.
 class BlockedPhonesScreen extends StatefulWidget {
   const BlockedPhonesScreen({super.key});
@@ -21,11 +28,11 @@ class _BlockedPhonesScreenState extends State<BlockedPhonesScreen> {
   Future<void> load() async {
     try {
       final j = await Api.call('GET', 'app/blocked-phones');
-      if (mounted) {
-        setState(() => items = (j['items'] as List)
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList());
-      }
+      final list = (j['items'] as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      _BlockedCache.items = list;
+      if (mounted) setState(() => items = list);
     } catch (_) {
       if (mounted) setState(() => items = []);
     }
@@ -74,25 +81,51 @@ class BlockPhoneButton extends StatefulWidget {
 
 class _BlockPhoneButtonState extends State<BlockPhoneButton> {
   String? blockedId;
-  bool ready = false;
   bool ask = false; // تأكيد جوه نفس الشيت، مش dialog فوقه
+  bool busy = false;
+  bool loading = _BlockedCache.items == null;
 
   @override
   void initState() {
     super.initState();
-    check();
+    _apply(_BlockedCache.items);
+    _refresh();
   }
 
-  Future<void> check() async {
+  void _apply(List<Map<String, dynamic>>? items) {
+    if (items == null) return;
+    String? id;
+    for (final e in items) {
+      if ('${e['phone']}' == widget.phone) id = '${e['id']}';
+    }
+    blockedId = id;
+    loading = false;
+  }
+
+  /// التحديث في الخلفية: مبيستناش الشيت خالص، ومهلة أطول من أسوأ حالة
+  /// (٢٠ ثانية للطلب + ٢٠ ثانية لإعادة المحاولة + وقت قيام الدالة من الأول).
+  Future<void> _refresh() async {
+    var f = _BlockedCache.inflight;
+    if (f == null) {
+      f = _load();
+      _BlockedCache.inflight = f;
+    }
     try {
-      final j = await Api.call('GET', 'app/blocked-phones');
-      String? id;
-      for (final e in (j['items'] as List)) {
-        if ('${e['phone']}' == widget.phone) id = '${e['id']}';
-      }
-      if (mounted) setState(() { blockedId = id; ready = true; });
+      await f;
+    } catch (_) {}
+    if (identical(_BlockedCache.inflight, f)) _BlockedCache.inflight = null;
+    if (mounted) setState(() => _apply(_BlockedCache.items));
+  }
+
+  Future<void> _load() async {
+    try {
+      final j = await Api.call('GET', 'app/blocked-phones')
+          .timeout(const Duration(seconds: 90));
+      _BlockedCache.items = (j['items'] as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
     } catch (_) {
-      if (mounted) setState(() => ready = true);
+      // شبكة بطيئة أو مقطوعة: القيمة المحفوظة بتفضل زي ما هي، والصف بيفضل شغال عليها.
     }
   }
 
@@ -100,39 +133,80 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
       .showSnackBar(SnackBar(content: Text(T.s(k))));
 
   Future<void> toggle() async {
+    if (busy || loading) return;
     // واحد في المرة: التأكيد بيتفتح جوه الشيت نفسه، مفيش dialog فوق الشيت.
     if (blockedId == null && !ask) {
       setState(() => ask = true);
       return;
     }
-    setState(() => ask = false);
+    setState(() {
+      ask = false;
+      busy = true;
+    });
+    final wasBlocked = blockedId != null;
     try {
-      if (blockedId != null) {
-        await Api.call('DELETE', 'app/blocked-phones/$blockedId');
+      if (wasBlocked) {
+        final id = blockedId;
+        await Api.call('DELETE', 'app/blocked-phones/$id');
+        _BlockedCache.items = _BlockedCache.items
+            ?.where((e) => '${e['id']}' != id)
+            .toList();
+        if (mounted) setState(() => blockedId = null);
         if (mounted) say('unblocked_done');
       } else {
-        await Api.call('POST', 'app/blocked-phones', body: {'phone': widget.phone});
+        final j = await Api.call('POST', 'app/blocked-phones',
+            body: {'phone': widget.phone});
+        final item = j['item'];
+        final id = item is Map ? '${item['id']}' : null;
+        if (id != null) {
+          _BlockedCache.items = [
+            {'id': id, 'phone': widget.phone},
+            ...?_BlockedCache.items,
+          ];
+        } else {
+          _BlockedCache.items = null;
+        }
+        if (mounted) setState(() => blockedId = id);
         if (mounted) say('blocked_done');
       }
-    } catch (_) {}
-    check();
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+    if (_BlockedCache.items == null) _refresh();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!ready) return const SizedBox.shrink();
+    final blocked = blockedId != null;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      TextButton.icon(
-        onPressed: toggle,
-        icon: Icon(blockedId != null ? Icons.lock_open : Icons.block, size: 16),
-        label: Text(T.s(blockedId != null ? 'unblock_phone' : 'block_phone')),
-      ),
+      if (loading)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const SizedBox(
+                width: 12,
+                height: 12,
+                child: CircularProgressIndicator(strokeWidth: 1.5)),
+            const SizedBox(width: 8),
+            Text(T.s('checking'),
+                style: TextStyle(
+                    fontSize: 12.5, color: Theme.of(context).hintColor)),
+          ]),
+        )
+      else
+        TextButton.icon(
+          onPressed: busy ? null : toggle,
+          icon: Icon(blocked ? Icons.lock_open : Icons.block, size: 16),
+          label: Text(T.s(blocked ? 'unblock_phone' : 'block_phone')),
+        ),
       if (ask)
         Container(
           margin: const EdgeInsets.only(top: 6),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(10)),
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(10)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(T.s('block_confirm')),
             const SizedBox(height: 4),
