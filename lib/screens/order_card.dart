@@ -104,6 +104,15 @@ class OrderSheet extends StatefulWidget {
 }
 
 class _OrderSheetState extends State<OrderSheet> {
+  bool _cancelling = false;
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
   Future<void> doAct(String action, {String? reason}) async {
     // The list updates optimistically, so the sheet can close at once.
     Navigator.of(context).pop();
@@ -118,39 +127,18 @@ class _OrderSheetState extends State<OrderSheet> {
     }
   }
 
-  Future<void> cancelFlow() async {
-    // modal واحد في المرة: الشيت بيتقفل الأول وبعدين نسأل عن سبب الإلغاء
-    final pageCtx = navKey.currentContext;
-    final onAct = widget.onAct;
-    final orderId = widget.o['id'];
+  // واحد في المرة: سبب الإلغاء بيتكتب جوه الشيت نفسه، مفيش dialog فوق الشيت.
+  void cancelFlow() => setState(() => _cancelling = true);
+
+  Future<void> _confirmCancel() async {
+    final reason = _reason.text.trim();
     Navigator.of(context).pop();
-    if (pageCtx == null) return;
-    final c = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: pageCtx,
-      builder: (ctx) => AlertDialog(
-        title: Text(T.s('cancel')),
-        content: TextField(
-            controller: c,
-            decoration: InputDecoration(hintText: T.s('cancel_reason'))),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(T.s('back'))),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
-              child: Text(T.s('confirm_cancel'))),
-        ],
-      ),
-    );
-    if (ok != true) return;
     try {
-      await onAct(orderId, 'cancelled', reason: c.text.trim());
+      await widget.onAct(widget.o['id'], 'cancelled', reason: reason);
     } catch (e) {
-      final ctx2 = navKey.currentContext;
-      if (ctx2 != null) {
-        ScaffoldMessenger.of(ctx2)
+      final ctx = navKey.currentContext;
+      if (ctx != null) {
+        ScaffoldMessenger.of(ctx)
             .showSnackBar(SnackBar(content: Text(T.errOf(e))));
       }
     }
@@ -652,7 +640,7 @@ class _OrderSheetState extends State<OrderSheet> {
                 if (i > 0) const SizedBox(height: 8),
                 actionButtons[i],
               ],
-              if (cancelAllowed)
+              if (cancelAllowed && !_cancelling)
                 Center(
                   child: TextButton(
                       onPressed: cancelFlow,
@@ -661,6 +649,32 @@ class _OrderSheetState extends State<OrderSheet> {
                               color: Colors.red,
                               fontWeight: FontWeight.w600))),
                 ),
+              if (cancelAllowed && _cancelling) ...[
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _reason,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                      hintText: T.s('cancel_reason'),
+                      border: const OutlineInputBorder()),
+                ),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton(
+                        onPressed: () => setState(() => _cancelling = false),
+                        child: Text(T.s('back'))),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton(
+                        onPressed: _confirmCancel,
+                        style:
+                            FilledButton.styleFrom(backgroundColor: Colors.red),
+                        child: Text(T.s('confirm_cancel'))),
+                  ),
+                ]),
+              ],
             ] else
               const SizedBox(height: 4),
           ]),
