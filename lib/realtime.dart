@@ -2,8 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
+
+import 'secure_store.dart';
 
 /// Doorbell over Supabase Realtime: a change arrives, the screen reloads through the normal
 /// API. Best effort only — if the session, the socket or the join fails, the app keeps working
@@ -50,8 +51,7 @@ class RealtimeFeed {
 
   Future<void> start() async {
     _closed = false;
-    final prefs = await SharedPreferences.getInstance();
-    _refresh = prefs.getString(prefKey);
+    _refresh = await SecureStore.readKey(prefKey);
     await _connect();
   }
 
@@ -99,8 +99,7 @@ class RealtimeFeed {
       final rt = j['refresh_token'];
       if (rt is String && rt.isNotEmpty) {
         _refresh = rt;
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(prefKey, rt);
+        await SecureStore.writeKey(prefKey, rt);
       }
       _filters = (j['filters'] as List?)?.map((e) => '$e').toList() ?? const [];
       if (_url == null || _anon == null || _filters.isEmpty) return _later();
@@ -134,8 +133,7 @@ class RealtimeFeed {
           final rt = j['refresh_token'];
           if (rt is String && rt.isNotEmpty) {
             _refresh = rt;
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setString(prefKey, rt);
+            await SecureStore.writeKey(prefKey, rt);
           }
         }
       }

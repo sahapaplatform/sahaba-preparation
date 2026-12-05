@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'secure_store.dart';
 import 'i18n.dart';
 import 'push.dart';
 import 'theme.dart';
@@ -35,10 +36,13 @@ Future<void> main() async {
         ),
       );
   WidgetsFlutterBinding.ensureInitialized();
+  // One-time migration: tokens saved by older installs in
+  // SharedPreferences move to secure storage, then the old keys are deleted.
+  await SecureStore.migrateFromPrefs();
   final prefs = await SharedPreferences.getInstance();
   T.lang = prefs.getString('lang') ?? 'ar';
   langNotifier.value = T.lang;
-  Api.token = prefs.getString('token');
+  Api.token = await SecureStore.readToken();
   String? rname = prefs.getString('restaurant_name');
   // Last known orders paint instantly; the network refresh follows behind.
   List<dynamic>? cachedOrders;
