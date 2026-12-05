@@ -23,7 +23,8 @@ jobs:
       - name: Deploy
         env:
           PROJECT: menue-df707
-          CHANNEL: live  # change to live at switch time
+          # main goes to the live site; any other branch goes to a 7-day preview channel
+          CHANNEL: ${{ github.ref == 'refs/heads/main' && 'live' || 'preview-verify' }}
         run: |
           if [ "$CHANNEL" = "live" ]; then
             npx -y firebase-tools@latest deploy --only hosting --project "$PROJECT" --non-interactive

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../push.dart';
+import '../realtime.dart';
 import '../theme.dart';
 import 'blocked_phones.dart';
 
@@ -46,6 +47,7 @@ class OrdersScreenState extends State<OrdersScreen>
   int _polls = 0;
   String? _lastSync;
   StreamSubscription? sub;
+  RealtimeFeed? rt;
   int statusTab = 0;
   // Plan usage for the free-trial banner: the API fills this in on every load.
   Map<String, dynamic>? planInfo;
@@ -80,6 +82,14 @@ class OrdersScreenState extends State<OrdersScreen>
       load(quiet: true, full: _polls % 5 == 0);
     });
     sub = orderEvents.stream.listen((_) => load(quiet: true));
+    // تحديث لحظى من السيرفر: أى تغيير فى طلبات المتجر ده بس (RLS على order_events).
+    // لو فشل أى جزء منه، السؤال البطيقى (١٢٠ ثانية على أندرويد) شغال زى ما هو.
+    rt = RealtimeFeed(
+        path: 'app/realtime',
+        token: () => Api.token,
+        prefKey: 'rt_refresh',
+        onChange: () => load(quiet: true));
+    rt!.start();
   }
 
   @override
@@ -87,6 +97,7 @@ class OrdersScreenState extends State<OrdersScreen>
     WidgetsBinding.instance.removeObserver(this);
     poll?.cancel();
     sub?.cancel();
+    rt?.stop();
     super.dispose();
   }
 
@@ -94,7 +105,10 @@ class OrdersScreenState extends State<OrdersScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Returning to the app (icon or tray) always refreshes, so an order that
     // arrived while backgrounded shows at once instead of waiting for a poll.
-    if (state == AppLifecycleState.resumed) load(quiet: true, full: true);
+    if (state == AppLifecycleState.resumed) {
+      rt?.wake();
+      load(quiet: true, full: true);
+    }
   }
 
   Future<void> load({bool quiet = false, bool full = false}) async {
