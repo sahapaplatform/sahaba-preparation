@@ -1,13 +1,20 @@
 name: Deploy web to Firebase Hosting
+# النشر بيجري بعد ما الـCI يخلص ناجح على main بس، فكوميت بيفشل فيه analyze/test مابيوصلش للـlive.
+# workflow_dispatch لسه بينشر يدوي لما نحتاج.
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 jobs:
   deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.1'
