@@ -20,6 +20,13 @@ class Api {
   // One shared client: connections stay open (keep-alive), so requests after
   // the first skip the TCP+TLS handshake.
   static final http.Client _c = http.Client();
+  /// كل نداء بيتثبت على منطقة قاعدة البيانات (eu-west-1) بدل أقرب نقطة للمستخدم: الدالة تبقى جانب
+  /// قاعدة البيانات فزمن الاستعلام يبقى واحد لكل المستخدمين. (query parameter عشان الـCORS.)
+  static Uri _u(String path) => Uri.parse('$base/$path').replace(queryParameters: {
+        ...Uri.splitQueryString(Uri.parse('$base/$path').query),
+        'forceFunctionRegion': 'eu-west-1',
+      });
+
 
   static Future<bool>? _refreshFuture;
 
@@ -33,7 +40,7 @@ class Api {
     if (t == null) return false;
     try {
       final r = await _c
-          .post(Uri.parse('$base/app/refresh'),
+          .post(_u('app/refresh'),
               headers: {'authorization': 'Bearer $t'})
           .timeout(const Duration(seconds: 20));
       if (r.statusCode != 200) return false;
@@ -84,7 +91,7 @@ class Api {
     if (t == null) return;
     try {
       final r = await _c
-          .post(Uri.parse('$base/app/refresh'), headers: {'authorization': 'Bearer $t'})
+          .post(_u('app/refresh'), headers: {'authorization': 'Bearer $t'})
           .timeout(const Duration(seconds: 15));
       if (r.statusCode != 200) return;
       final j = jsonDecode(r.body);
@@ -97,7 +104,7 @@ class Api {
 
   static Future<dynamic> call(String method, String path,
       {Object? body, bool auth = true, bool retried401 = false}) async {
-    final uri = Uri.parse('$base/$path');
+    final uri = _u(path);
     final b = body == null ? null : jsonEncode(body);
     Future<http.Response> send() {
       final headers = <String, String>{'content-type': 'application/json'};
