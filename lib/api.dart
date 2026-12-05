@@ -39,6 +39,8 @@ class Api {
       if (j is! Map || j['token'] is! String) return false;
       token = j['token'] as String;
       final prefs = await SharedPreferences.getInstance();
+      // تفعيل جديد بيبدأ بجلسة realtime جديدة، مش بتوكن جهاز قديم على نفس المتصفح
+      await prefs.remove('rt_refresh');
       await prefs.setString('token', token!);
       return true;
     } catch (_) {
@@ -50,6 +52,9 @@ class Api {
     token = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('token');
+    // جلسة الـrealtime بتاعة الجهاز مالهاش لازمة بعد الخروج: لو متجر تانى اتفعّل على نفس
+    // المتصفح مش هيقرا توكن refresh قديم ويجيب جلسة مربوطة بالجهاز القديم
+    await prefs.remove('rt_refresh');
     final nav = navKey.currentState;
     if (nav != null) {
       nav.pushAndRemoveUntil(
