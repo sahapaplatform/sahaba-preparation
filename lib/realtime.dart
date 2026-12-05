@@ -44,6 +44,7 @@ class RealtimeFeed {
   String? _refresh;
   List<String> _filters = const [];
   int _ref = 0;
+  DateTime _lastSeen = DateTime.now(); // آخر رسالة وصلت من السوكت، لحارس الاتصال
   int _attempt = 0;
   bool _closed = false;
 
@@ -140,7 +141,10 @@ class RealtimeFeed {
     } catch (_) {
       // the poll is still there
     }
+    // التوكن الجديد لازم يتبعت للسوكت المفتوح كمان: القناة بتقفل عند انتهاء الـJWT القديم
+    // ولو محدّدناش الـaccess_token بتاعها، الاشتراك بيموت والسوكت بيفضل مفتوح.
     if (!_closed) {
+      if (_ws != null) _pushToken();
       _keepAlive?.cancel();
       _keepAlive = Timer(const Duration(minutes: 45), _refreshToken);
     }
@@ -155,6 +159,11 @@ class RealtimeFeed {
     _sub = ch.stream.listen(_onData, onDone: _onClosed, onError: (_) => _onClosed(), cancelOnError: true);
     _hb?.cancel();
     _hb = Timer.periodic(const Duration(seconds: 25), (_) {
+      // حارس: لو السوكت مفتوح ومفيش أي رد (ولا حتى رد الـheartbeat) بنعيد الاتصال
+      if (DateTime.now().difference(_lastSeen) > const Duration(seconds: 90)) {
+        _later();
+        return;
+      }
       _send({'topic': 'phoenix', 'event': 'heartbeat', 'payload': {}, 'ref': '${++_ref}'});
     });
     ch.ready.then((_) {
@@ -185,6 +194,18 @@ class RealtimeFeed {
     });
   }
 
+  // بيتنادى بعد تجديد التوكن: كل قناة مفتوحة بتاخد الـaccess_token الجديد
+  void _pushToken() {
+    for (var i = 0; i < _filters.length; i++) {
+      _send({
+        'topic': 'realtime:orders-$i',
+        'event': 'access_token',
+        'payload': {'access_token': _access},
+        'ref': '${++_ref}',
+      });
+    }
+  }
+
   void _send(Map<String, dynamic> m) {
     try {
       _ws?.sink.add(jsonEncode(m));
@@ -192,6 +213,7 @@ class RealtimeFeed {
   }
 
   void _onData(dynamic raw) {
+    _lastSeen = DateTime.now();
     Map? d;
     try {
       d = jsonDecode('$raw') as Map;
@@ -206,6 +228,17 @@ class RealtimeFeed {
     if (ev == 'phx_reply') {
       final p = d['payload'];
       if (p is Map && p['status'] != 'ok') _later();
+      return;
+    }
+    // السيرفر يقفل القناة (phx_close) أو يرمي خطأ (phx_error) والسوكت بيفضل مفتوح من غير اشتراك،
+    // فالتحديثات بتقف من غير ما نعرف. بنعيد الاتصال ونشترك تاني بدل ما نستنى.
+    if (ev == 'phx_close' || ev == 'phx_error') {
+      _later();
+      return;
+    }
+    if (ev == 'system') {
+      final p = d['payload'];
+      if (p is Map && p['status'] == 'error') _later();
     }
   }
 
@@ -224,6 +257,7 @@ class RealtimeFeed {
   }
 
   void _closeSocket() {
+    _lastSeen = DateTime.now();
     _hb?.cancel();
     try {
       _sub?.cancel();
