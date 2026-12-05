@@ -41,6 +41,9 @@ class Api {
       final prefs = await SharedPreferences.getInstance();
       // تفعيل جديد بيبدأ بجلسة realtime جديدة، مش بتوكن جهاز قديم على نفس المتصفح
       await prefs.remove('rt_refresh');
+      // وكاش الطلبات واسم المتجر بتوع المتجر القديم ميفضلوش على نفس المتصفح
+      await prefs.remove('orders_cache');
+      await prefs.remove('restaurant_name');
       await prefs.setString('token', token!);
       return true;
     } catch (_) {
@@ -55,6 +58,9 @@ class Api {
     // جلسة الـrealtime بتاعة الجهاز مالهاش لازمة بعد الخروج: لو متجر تانى اتفعّل على نفس
     // المتصفح مش هيقرا توكن refresh قديم ويجيب جلسة مربوطة بالجهاز القديم
     await prefs.remove('rt_refresh');
+    // وكاش الطلبات بيترسم أول ما التطبيق يفتح، فلو فضل المتجر الجديد هيشوف طلبات المتجر القديم
+    await prefs.remove('orders_cache');
+    await prefs.remove('restaurant_name');
     final nav = navKey.currentState;
     if (nav != null) {
       nav.pushAndRemoveUntil(
