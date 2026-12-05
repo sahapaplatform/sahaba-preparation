@@ -46,7 +46,7 @@ Future<void> main() async {
   String? rname = prefs.getString('restaurant_name');
   // Last known orders paint instantly; the network refresh follows behind.
   List<dynamic>? cachedOrders;
-  final raw = prefs.getString('orders_cache');
+  final raw = await SecureStore.readCache();
   if (raw != null) {
     try {
       final decoded = jsonDecode(raw);
@@ -63,6 +63,7 @@ Future<void> main() async {
       await setupPush();
     } catch (_) {}
     if (Api.token != null) {
+      unawaited(Api.extendOnOpen());
       // re-register on every start so a failed first attempt heals itself
       try {
         await registerPushToken();
