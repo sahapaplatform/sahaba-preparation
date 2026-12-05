@@ -53,7 +53,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted && jsonEncode(nb) != jsonEncode(bill)) {
         setState(() => bill = nb);
       }
-    } catch (_) {}
+    } catch (e) {
+      // الأدمن قفل كارت الحسابات للمتجر: الكارت يختفي على طول، مش يستنى إعادة تشغيل
+      if (e is ApiError && e.code == 'STORE_ACCOUNTS_HIDDEN' && mounted && bill != null) {
+        setState(() => bill = null);
+      }
+    }
   }
 
   Future<void> load() async {
