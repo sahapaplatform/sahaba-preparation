@@ -44,7 +44,7 @@ class Api {
       // تفعيل جديد بيبدأ بجلسة realtime جديدة، مش بتوكن جهاز قديم على نفس المتصفح
       await SecureStore.deleteRtRefresh();
       // وكاش الطلبات واسم المتجر بتوع المتجر القديم ميفضلوش على نفس المتصفح
-      await prefs.remove('orders_cache');
+      await SecureStore.deleteCache();
       await prefs.remove('restaurant_name');
       await SecureStore.writeToken(token!);
       return true;
@@ -61,7 +61,7 @@ class Api {
     // المتصفح مش هيقرا توكن refresh قديم ويجيب جلسة مربوطة بالجهاز القديم
     await SecureStore.deleteRtRefresh();
     // وكاش الطلبات بيترسم أول ما التطبيق يفتح، فلو فضل المتجر الجديد هيشوف طلبات المتجر القديم
-    await prefs.remove('orders_cache');
+    await SecureStore.deleteCache();
     await prefs.remove('restaurant_name');
     final nav = navKey.currentState;
     if (nav != null) {
@@ -74,6 +74,25 @@ class Api {
             .showSnackBar(SnackBar(content: Text(T.s('session_expired'))));
       }
     }
+  }
+
+  // Extends the device token every time the app opens, without touching the realtime session or the
+  // offline cache: the app token lives 7 days (APP_TTL in the api function), so a restaurant that opens
+  // the app regularly never has to type its code again. Silent on any failure.
+  static Future<void> extendOnOpen() async {
+    final t = token;
+    if (t == null) return;
+    try {
+      final r = await _c
+          .post(Uri.parse('$base/app/refresh'), headers: {'authorization': 'Bearer $t'})
+          .timeout(const Duration(seconds: 15));
+      if (r.statusCode != 200) return;
+      final j = jsonDecode(r.body);
+      if (j is Map && j['token'] is String) {
+        token = j['token'] as String;
+        await SecureStore.writeToken(token!);
+      }
+    } catch (_) {}
   }
 
   static Future<dynamic> call(String method, String path,
