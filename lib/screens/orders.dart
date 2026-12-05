@@ -73,7 +73,9 @@ class OrdersScreenState extends State<OrdersScreen>
     // Quiet polls ask only for orders changed since the last sync, so an idle
     // restaurant downloads a few bytes instead of the whole list. Every 5th
     // poll (and every pull-to-refresh) does a full load as a safety net.
-    poll = Timer.periodic(const Duration(seconds: 20), (_) {
+    // أندرويد: الطلب بيوصل لحظتها من الـFCM (orderEvents تحت)، فالدورة دى أمان بس كل دقيقتين.
+    // الويب: مفيش push خالص، فبيفضل ٢٠ ثانية زى ما هو.
+    poll = Timer.periodic(Duration(seconds: kIsWeb ? 20 : 120), (_) {
       _polls++;
       load(quiet: true, full: _polls % 5 == 0);
     });
