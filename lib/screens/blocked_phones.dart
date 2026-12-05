@@ -75,6 +75,7 @@ class BlockPhoneButton extends StatefulWidget {
 class _BlockPhoneButtonState extends State<BlockPhoneButton> {
   String? blockedId;
   bool ready = false;
+  bool ask = false; // تأكيد جوه نفس الشيت، مش dialog فوقه
 
   @override
   void initState() {
@@ -99,25 +100,17 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
       .showSnackBar(SnackBar(content: Text(T.s(k))));
 
   Future<void> toggle() async {
+    // واحد في المرة: التأكيد بيتفتح جوه الشيت نفسه، مفيش dialog فوق الشيت.
+    if (blockedId == null && !ask) {
+      setState(() => ask = true);
+      return;
+    }
+    setState(() => ask = false);
     try {
       if (blockedId != null) {
         await Api.call('DELETE', 'app/blocked-phones/$blockedId');
         if (mounted) say('unblocked_done');
       } else {
-        final ok = await showDialog<bool>(
-            context: context,
-            builder: (c) => AlertDialog(
-                  content: Text(T.s('block_confirm')),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(c, false),
-                        child: Text(MaterialLocalizations.of(context).cancelButtonLabel)),
-                    TextButton(
-                        onPressed: () => Navigator.pop(c, true),
-                        child: Text(T.s('block_phone'))),
-                  ],
-                ));
-        if (ok != true) return;
         await Api.call('POST', 'app/blocked-phones', body: {'phone': widget.phone});
         if (mounted) say('blocked_done');
       }
@@ -128,10 +121,33 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
   @override
   Widget build(BuildContext context) {
     if (!ready) return const SizedBox.shrink();
-    return TextButton.icon(
-      onPressed: toggle,
-      icon: Icon(blockedId != null ? Icons.lock_open : Icons.block, size: 16),
-      label: Text(T.s(blockedId != null ? 'unblock_phone' : 'block_phone')),
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      TextButton.icon(
+        onPressed: toggle,
+        icon: Icon(blockedId != null ? Icons.lock_open : Icons.block, size: 16),
+        label: Text(T.s(blockedId != null ? 'unblock_phone' : 'block_phone')),
+      ),
+      if (ask)
+        Container(
+          margin: const EdgeInsets.only(top: 6),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(10)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(T.s('block_confirm')),
+            const SizedBox(height: 4),
+            Row(children: [
+              TextButton(
+                  onPressed: () => setState(() => ask = false),
+                  child: Text(T.s('back'))),
+              const SizedBox(width: 8),
+              TextButton(
+                  onPressed: toggle,
+                  style: TextButton.styleFrom(foregroundColor: Colors.red),
+                  child: Text(T.s('block_phone'))),
+            ]),
+          ]),
+        ),
+    ]);
   }
 }
