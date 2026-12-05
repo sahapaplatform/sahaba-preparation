@@ -632,23 +632,6 @@ class _OrderSheetState extends State<OrderSheet> {
                         child: Divider(height: 1, color: kLine),
                       ),
                       totalRow(T.s('total'), money(o['total']), strong: true),
-                      // Pickup cash: the customer pays at the counter, so the store records it here
-                      // (delivery cash stays as it was: store delivery is paid on delivery, Sahaba delivery by the courier code).
-                      if (method == 'cash' &&
-                          o['order_type'] == 'pickup' &&
-                          '${o['payment_status']}' != 'paid' &&
-                          status != 'cancelled') ...[
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 46,
-                          child: FilledButton.tonalIcon(
-                            onPressed: () => doAct('cash'),
-                            icon: const Icon(Icons.price_check, size: 20),
-                            label: Text(T.s('cash_collect')),
-                          ),
-                        ),
-                      ],
                     ]),
               ),
             ),
