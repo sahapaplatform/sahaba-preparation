@@ -77,8 +77,8 @@ class Api {
   }
 
   // Extends the device token every time the app opens, without touching the realtime session or the
-  // offline cache: the app token lives 7 days (APP_TTL in the api function), so a restaurant that opens
-  // the app regularly never has to type its code again. Silent on any failure.
+  // offline cache: the app token lives 30 days (APP_TTL in the api function), so a restaurant that
+  // opens the app at least once a month never has to type its code again. Silent on any failure.
   static Future<void> extendOnOpen() async {
     final t = token;
     if (t == null) return;
