@@ -465,6 +465,25 @@ class _OrderSheetState extends State<OrderSheet> {
                 ]),
               ),
 
+            if (o['needs_courier'] == true && isOpen)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(top: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.orange.shade200),
+                ),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.two_wheeler_rounded, size: 18, color: Colors.orange.shade800),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(T.s('needs_courier'),
+                          style: TextStyle(fontSize: 13.5, height: 1.45, color: Colors.orange.shade900))),
+                ]),
+              ),
+
             if ('${o['courier_name'] ?? ''}'.isNotEmpty && isOpen)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
