@@ -30,7 +30,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
     });
     try {
       final j = await Api.call('POST', 'app/activate',
-          body: {'code': ctrl.text.trim()}, auth: false);
+          body: {'code': ctrl.text.trim(), 'app': 'reception'}, auth: false);
       Api.token = j['token'];
       final prefs = await SharedPreferences.getInstance();
       await SecureStore.writeToken(j['token']);
@@ -45,7 +45,11 @@ class _ActivateScreenState extends State<ActivateScreen> {
               HomeScreen(restaurantName: j['restaurant']?['name'] ?? '')));
     } on ApiError catch (e) {
       setState(() =>
-          error = e.code == 'INVALID_CODE' ? T.s('activate_bad') : T.errOf(e));
+          error = e.code == 'INVALID_CODE'
+              ? T.s('activate_bad')
+              : e.code == 'WRONG_APP_CODE'
+                  ? 'الكود ده بتاع تطبيق المتجر — استخدم كود الاستقبال.'
+                  : T.errOf(e));
     } catch (e) {
       setState(() => error = T.errOf(e));
     } finally {
