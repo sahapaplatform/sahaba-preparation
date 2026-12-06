@@ -9,7 +9,6 @@ import '../api.dart';
 import '../i18n.dart';
 import '../push.dart';
 import '../theme.dart';
-import 'activate.dart';
 import 'blocked_phones.dart';
 import 'settings_web.dart' if (dart.library.io) 'settings_native.dart';
 
@@ -339,11 +338,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 await unregisterPushToken();
                 final prefs = await SharedPreferences.getInstance();
                 await prefs.clear();
-                Api.token = null;
-                if (!mounted) return;
-                Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const ActivateScreen()),
-                    (_) => false);
+                // forceLogout deletes the device token, the realtime refresh key and the
+                // orders cache from secure storage, then opens the activation screen. The
+                // plain `Api.token = null` this used to do left the token on the device, so
+                // the next launch signed the same store back in.
+                await Api.forceLogout(notify: false);
               },
             ),
           ]),

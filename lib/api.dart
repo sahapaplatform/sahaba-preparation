@@ -60,7 +60,7 @@ class Api {
     }
   }
 
-  static Future<void> forceLogout() async {
+  static Future<void> forceLogout({bool notify = true}) async {
     token = null;
     final prefs = await SharedPreferences.getInstance();
     await SecureStore.deleteToken();
@@ -76,7 +76,8 @@ class Api {
           MaterialPageRoute(builder: (_) => const ActivateScreen()),
           (_) => false);
       final ctx = navKey.currentContext;
-      if (ctx != null) {
+      // A logout the user asked for is not an expired session, so it says nothing.
+      if (notify && ctx != null) {
         ScaffoldMessenger.of(ctx)
             .showSnackBar(SnackBar(content: Text(T.s('session_expired'))));
       }
