@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/api.dart';
+import '../core/network/api.dart';
 
 // ===================== settings / subscription =====================
 // كارت الاشتراك وكارت الحسابات: التحميل، الاشتراك، الفاتورة، وحالة «الأدمن قفل

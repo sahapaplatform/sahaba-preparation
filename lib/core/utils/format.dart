@@ -1,6 +1,6 @@
 import 'package:intl/intl.dart' as intl;
 
-import './i18n.dart';
+import '../constants/i18n.dart';
 
 // أدوات تنسيق مشتركة بين شاشة الطلبات وكروت/شيت الطلب.
 

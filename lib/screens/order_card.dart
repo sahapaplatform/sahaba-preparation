@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../core/format.dart';
-import '../core/i18n.dart';
-import '../core/theme.dart';
-import '../core/push.dart';
+import '../core/utils/format.dart';
+import '../core/constants/i18n.dart';
+import '../core/theme/theme.dart';
+import '../core/services/push.dart';
 import './order_sheet.dart';
 import './orders.dart';
 

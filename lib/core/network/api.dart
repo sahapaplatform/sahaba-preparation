@@ -4,10 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 
 import './api_error.dart';
-import './i18n.dart';
-import './nav_key.dart';
-import './secure_store.dart';
-import '../screens/activate.dart';
+import '../constants/i18n.dart';
+import '../../app/nav_key.dart';
+import '../services/secure_store.dart';
+import '../../screens/activate.dart';
 
 export './api_error.dart';
 

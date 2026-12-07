@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/i18n.dart';
-import '../core/theme.dart';
+import '../core/constants/i18n.dart';
+import '../core/theme/theme.dart';
 import '../state/block_phone_cubit.dart';
 
 /// "Block number" / "Unblock" button shown under a customer's phone in order details.

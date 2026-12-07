@@ -4,14 +4,14 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import './app.dart';
-import './core/api.dart';
-import './core/i18n.dart';
-import './core/push.dart';
-import './core/secure_store.dart';
-import './core/theme.dart';
+import './app/app.dart';
+import './core/network/api.dart';
+import './core/constants/i18n.dart';
+import './core/services/push.dart';
+import './core/services/secure_store.dart';
+import './core/theme/theme.dart';
 
-export './app.dart';
+export './app/app.dart';
 export './screens/splash_gate.dart';
 
 // ===================== app =====================

@@ -3,10 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../core/api.dart';
-import '../core/i18n.dart';
-import '../core/push.dart';
-import '../core/theme.dart';
+import '../core/network/api.dart';
+import '../core/constants/i18n.dart';
+import '../core/services/push.dart';
+import '../core/theme/theme.dart';
 import './billing_card.dart';
 import '../state/settings_cubit.dart';
 import './blocked_phones.dart';

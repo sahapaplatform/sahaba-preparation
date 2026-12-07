@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/api.dart';
+import '../core/network/api.dart';
 
 // ===================== hours =====================
 // مواعيد العمل: الأيام السبعة، التحميل/الفشل، وحالة الحفظ.

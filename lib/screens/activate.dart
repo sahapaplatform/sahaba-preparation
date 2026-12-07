@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/i18n.dart';
+import '../core/constants/i18n.dart';
 import '../state/activate_cubit.dart';
 import './home.dart';
 

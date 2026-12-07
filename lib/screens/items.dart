@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/i18n.dart';
-import '../core/theme.dart';
+import '../core/constants/i18n.dart';
+import '../core/theme/theme.dart';
 import '../state/items_cubit.dart';
 
 // ===================== items =====================

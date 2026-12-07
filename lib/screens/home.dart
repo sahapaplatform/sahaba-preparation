@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../core/i18n.dart';
-import '../core/updater.dart';
+import '../core/constants/i18n.dart';
+import '../core/services/updater.dart';
 import '../state/home_cubit.dart';
 import './orders.dart';
 import './items.dart';

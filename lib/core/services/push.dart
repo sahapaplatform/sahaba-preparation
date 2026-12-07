@@ -2,4 +2,4 @@
 // notifications. Conditional export keeps dart:io-dependent plugins out of
 // the web compilation entirely.
 export './push_web.dart' if (dart.library.io) 'push_native.dart';
-export './nav_key.dart';
+export '../../app/nav_key.dart';

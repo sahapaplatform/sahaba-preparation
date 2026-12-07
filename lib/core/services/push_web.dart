@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:html' as html;
 
-import './i18n.dart';
+import '../constants/i18n.dart';
 
 // ===================== push (web) =====================
 // Web reality: no FCM/service-worker push here — orders refresh by polling

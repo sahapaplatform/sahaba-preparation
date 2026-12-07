@@ -5,11 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/api.dart';
-import '../core/i18n.dart';
-import '../core/push.dart';
-import '../core/realtime.dart';
-import '../core/secure_store.dart';
+import '../core/network/api.dart';
+import '../core/constants/i18n.dart';
+import '../core/services/push.dart';
+import '../core/services/realtime.dart';
+import '../core/services/secure_store.dart';
 
 // ===================== orders =====================
 // كل حالة شاشة الطلبات هنا: القائمة، التحميل، الفشل، الأوفلاين، التاب المفتوح

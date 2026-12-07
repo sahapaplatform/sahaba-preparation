@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/i18n.dart';
+import '../core/constants/i18n.dart';
 import '../state/blocked_phones_cubit.dart';
 
 export './blocked_cache.dart';

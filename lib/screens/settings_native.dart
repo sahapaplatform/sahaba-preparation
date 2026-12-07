@@ -2,9 +2,9 @@ import 'package:android_intent_plus/android_intent.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../core/i18n.dart';
-import '../core/push.dart';
-import '../core/updater.dart';
+import '../core/constants/i18n.dart';
+import '../core/services/push.dart';
+import '../core/services/updater.dart';
 
 // ===================== settings tiles: native only =====================
 // These tiles drive Android notification channels, the alarm test and system

@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/api.dart';
+import '../core/network/api.dart';
 import '../core/models/blocked_phone.dart';
 import '../screens/blocked_cache.dart';
 

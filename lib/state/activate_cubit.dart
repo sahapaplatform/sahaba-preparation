@@ -4,10 +4,10 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../core/api.dart';
-import '../core/i18n.dart';
-import '../core/push.dart';
-import '../core/secure_store.dart';
+import '../core/network/api.dart';
+import '../core/constants/i18n.dart';
+import '../core/services/push.dart';
+import '../core/services/secure_store.dart';
 
 // ===================== activation =====================
 // كل شغل التفعيل هنا: نداء السيرفر، حفظ التوكن واسم المتجر، وتسجيل الإشعارات.

@@ -2,5 +2,5 @@
 // متقسّمة: app_colors (الألوان) / app_theme (الثيم) / widgets (status_pill, branded_app_bar).
 export './app_colors.dart';
 export './app_theme.dart';
-export './widgets/status_pill.dart';
-export './widgets/branded_app_bar.dart';
+export '../widgets/status_pill.dart';
+export '../widgets/branded_app_bar.dart';

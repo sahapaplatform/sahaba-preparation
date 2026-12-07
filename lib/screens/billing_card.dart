@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 
-import '../core/i18n.dart';
-import '../core/theme.dart';
+import '../core/constants/i18n.dart';
+import '../core/theme/theme.dart';
 
 // ===================== billing card (read-only) =====================
 // كارت الاشتراك والحسابات + قسم «الفواتير». قراءة بس من app/subscription
