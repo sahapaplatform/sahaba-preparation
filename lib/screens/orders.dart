@@ -11,6 +11,9 @@ import '../core/secure_store.dart';
 import '../core/theme.dart';
 import './order_card.dart';
 
+export './order_card.dart';
+export './order_sheet.dart';
+
 // ===================== orders =====================
 
 class OrdersScreen extends StatefulWidget {
@@ -361,5 +364,3 @@ class OrdersScreenState extends State<OrdersScreen>
   }
 }
 
-export './order_card.dart';
-export './order_sheet.dart';

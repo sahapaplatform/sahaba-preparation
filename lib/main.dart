@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import './app.dart';
 import './core/api.dart';
@@ -9,6 +10,9 @@ import './core/i18n.dart';
 import './core/push.dart';
 import './core/secure_store.dart';
 import './core/theme.dart';
+
+export './app.dart';
+export './screens/splash_gate.dart';
 
 // ===================== app =====================
 
@@ -69,5 +73,3 @@ Future<void> main() async {
   }());
 }
 
-export './app.dart';
-export './screens/splash_gate.dart';

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:html' as html;
 
-import 'package:flutter/material.dart';
 import './i18n.dart';
 
 // ===================== push (web) =====================
