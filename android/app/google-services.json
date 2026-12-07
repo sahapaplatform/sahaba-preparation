@@ -4,11 +4,29 @@
     "project_id": "sahaba-cloud",
     "storage_bucket": "sahaba-cloud.firebasestorage.app"
   },
-  "configuration_version": "1",
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:530805310788:android:bbab39c45a3eb233bc0311",
+        "mobilesdk_app_id": "1:530805310788:android:a790880ed2d39075bc0311",
+        "android_client_info": {
+          "package_name": "app.sahaba.courier"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC31VIvDowjzO8vHMnLqfS0FjdxXqN184g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:530805310788:android:03a748586acc8709bc0311",
         "android_client_info": {
           "package_name": "app.sahaba.preparation"
         }
@@ -25,5 +43,6 @@
         }
       }
     }
-  ]
+  ],
+  "configuration_version": "1"
 }
