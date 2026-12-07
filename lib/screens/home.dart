@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/i18n.dart';
 import '../core/updater.dart';
+import '../state/home_cubit.dart';
 import './orders.dart';
 import './items.dart';
 import './hours.dart';
@@ -11,18 +13,31 @@ import './settings.dart';
 
 // ===================== home =====================
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends StatelessWidget {
   final String restaurantName;
   final List<dynamic>? cachedOrders;
   const HomeScreen(
       {super.key, required this.restaurantName, this.cachedOrders});
+
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => HomeCubit(),
+      child: _HomeView(
+          restaurantName: restaurantName, cachedOrders: cachedOrders),
+    );
+  }
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  int tab = 0;
+class _HomeView extends StatefulWidget {
+  final String restaurantName;
+  final List<dynamic>? cachedOrders;
+  const _HomeView({required this.restaurantName, this.cachedOrders});
+  @override
+  State<_HomeView> createState() => _HomeViewState();
+}
 
+class _HomeViewState extends State<_HomeView> {
   // Pages are rebuilt on every build (NOT kept in a field): frozen widget
   // instances skip subtree rebuilds, which froze screens on language switch.
   // State is preserved anyway — element identity comes from type+position.
@@ -58,7 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
             FilledButton(
                 onPressed: () {
                   Navigator.pop(ctx);
-                  setState(() => tab = 3);
+                  context.read<HomeCubit>().selectTab(3);
                 },
                 child: Text(T.s('setup_now'))),
           ],
@@ -69,28 +84,30 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // IndexedStack keeps every tab alive: no refetch or lost scroll on
-      // tab switches.
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: IndexedStack(index: tab, children: pages),
+    return BlocBuilder<HomeCubit, HomeState>(
+      builder: (context, state) => Scaffold(
+        // IndexedStack keeps every tab alive: no refetch or lost scroll on
+        // tab switches.
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: IndexedStack(index: state.tab, children: pages),
+          ),
         ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: [
-          NavigationDestination(
-              icon: const Icon(Icons.receipt_long), label: T.s('orders')),
-          NavigationDestination(
-              icon: const Icon(Icons.fastfood), label: T.s('items')),
-          NavigationDestination(
-              icon: const Icon(Icons.schedule), label: T.s('hours')),
-          NavigationDestination(
-              icon: const Icon(Icons.settings), label: T.s('settings')),
-        ],
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: state.tab,
+          onDestinationSelected: (i) => context.read<HomeCubit>().selectTab(i),
+          destinations: [
+            NavigationDestination(
+                icon: const Icon(Icons.receipt_long), label: T.s('orders')),
+            NavigationDestination(
+                icon: const Icon(Icons.fastfood), label: T.s('items')),
+            NavigationDestination(
+                icon: const Icon(Icons.schedule), label: T.s('hours')),
+            NavigationDestination(
+                icon: const Icon(Icons.settings), label: T.s('settings')),
+          ],
+        ),
       ),
     );
   }

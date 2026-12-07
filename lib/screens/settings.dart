@@ -1,7 +1,5 @@
-import 'dart:async';
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,6 +7,7 @@ import '../core/api.dart';
 import '../core/i18n.dart';
 import '../core/push.dart';
 import '../core/theme.dart';
+import '../state/settings_cubit.dart';
 import './blocked_phones.dart';
 import './settings_web.dart' if (dart.library.io) 'settings_native.dart';
 
@@ -16,95 +15,39 @@ import './settings_web.dart' if (dart.library.io) 'settings_native.dart';
 // Push/alarm/battery tiles live in settings_native.dart (Android); the web
 // build swaps in an empty list via the conditional import above.
 
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends StatelessWidget {
   final String restaurantName;
   const SettingsScreen({super.key, required this.restaurantName});
+
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => SettingsCubit(),
+      child: _SettingsView(restaurantName: restaurantName),
+    );
+  }
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
-  Map<String, dynamic>? sub;
-  Map<String, dynamic>? bill;
-  bool loading = true;
-  bool accountsHidden = false; // الأدمن قفل كارت الحسابات: مفيش كارت اشتراك ولا حسابات
-  Timer? _billPoll;
-
-  @override
-  void initState() {
-    super.initState();
-    load();
-    // Keep the billing card in sync with the admin panel while this screen is
-    // open: flipping "hide accounts card" there applies here within seconds,
-    // no app restart needed.
-    _billPoll = Timer.periodic(const Duration(seconds: 8), (_) => _refreshBill());
-  }
-
-  @override
-  void dispose() {
-    _billPoll?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _refreshBill() async {
-    try {
-      final b = await Api.call('GET', 'app/billing');
-      final nb = Map<String, dynamic>.from(b);
-      if (mounted && accountsHidden) {
-        accountsHidden = false; // الأدمن رجّع الكارت: نحمّل الاشتراك تاني
-        load();
-      } else if (mounted && jsonEncode(nb) != jsonEncode(bill)) {
-        setState(() => bill = nb);
-      }
-    } catch (e) {
-      // الأدمن قفل كارت الحسابات للمتجر: الكارت يختفي على طول، مش يستنى إعادة تشغيل
-      if (e is ApiError && e.code == 'STORE_ACCOUNTS_HIDDEN' && mounted && (bill != null || !accountsHidden)) {
-        setState(() {
-          bill = null;
-          accountsHidden = true;
-        });
-      }
-    }
-  }
-
-  Future<void> load() async {
-    try {
-      final j = await Api.call('GET', 'app/subscription');
-      if (mounted) {
-        setState(() {
-          sub = j['subscription'] == null
-              ? null
-              : Map<String, dynamic>.from(j['subscription']);
-          loading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          loading = false;
-          if (e is ApiError && e.code == 'STORE_ACCOUNTS_HIDDEN') accountsHidden = true;
-        });
-      }
-    }
-    try {
-      final b = await Api.call('GET', 'app/billing');
-      if (mounted) setState(() => bill = Map<String, dynamic>.from(b));
-    } catch (_) {}
-  }
+class _SettingsView extends StatelessWidget {
+  final String restaurantName;
+  const _SettingsView({required this.restaurantName});
 
   num _n(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 
   // Read-only: shown only when there is something to bill (a fee plan, a balance or activity this month).
   // Positive amounts = the restaurant owes Sahaba, negative = Sahaba owes the restaurant.
-  Widget billingCard() {
-    final b = bill;
-    if (b == null || b['hidden'] == true || sub == null) return const SizedBox.shrink();
-    final type = sub!['billing_type'];
+  Widget billingCard(SettingsState state) {
+    final b = state.bill;
+    final sub = state.sub;
+    if (b == null || b['hidden'] == true || sub == null) {
+      return const SizedBox.shrink();
+    }
+    final type = sub['billing_type'];
     final balance = _n(b['balance']);
     final monthTotal = _n(b['month_total']);
-    final cap = sub!['monthly_order_cap'];
+    final cap = sub['monthly_order_cap'];
     final used = (b['subscription'] is Map) ? b['subscription']['orders_used'] : null;
-    if (type == 'flat_monthly' && _n(sub!['monthly_price']) == 0 && balance == 0 && monthTotal == 0 && cap == null) {
+    if (type == 'flat_monthly' && _n(sub['monthly_price']) == 0 && balance == 0 && monthTotal == 0 && cap == null) {
       return const SizedBox.shrink();
     }
     final mt = (b['month_totals'] is Map) ? Map<String, dynamic>.from(b['month_totals']) : <String, dynamic>{};
@@ -181,8 +124,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // Card color follows how close the expiry is, scaled to the plan length:
   // green normally, amber in the last stretch (last ~15% of the period,
   // so a monthly plan warns in its last few days), red at/past expiry.
-  Color subColor() {
-    final cur = sub;
+  Color subColor(Map<String, dynamic>? cur) {
     if (cur == null) return kMuted;
     final status = '${cur['status']}';
     if (status == 'cancelled') return kMuted;
@@ -197,157 +139,161 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final df = intl.DateFormat('yyyy-MM-dd');
-    return Scaffold(
-      appBar: brandedAppBar(T.s('settings')),
-      body: ListView(padding: const EdgeInsets.all(12), children: [
-        Card(
-          child: ListTile(
-            leading: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                  color: kBrandTint, borderRadius: BorderRadius.circular(12)),
-              child: const Icon(Icons.store, color: kBrand),
+    return BlocBuilder<SettingsCubit, SettingsState>(
+      builder: (context, state) {
+        final sub = state.sub;
+        return Scaffold(
+          appBar: brandedAppBar(T.s('settings')),
+          body: ListView(padding: const EdgeInsets.all(12), children: [
+            Card(
+              child: ListTile(
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                      color: kBrandTint, borderRadius: BorderRadius.circular(12)),
+                  child: const Icon(Icons.store, color: kBrand),
+                ),
+                title: Text(restaurantName,
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
             ),
-            title: Text(widget.restaurantName,
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Builder(builder: (context) {
-          if (accountsHidden) return const SizedBox.shrink();
-          final c = subColor();
-          return Card(
-            color: c.withValues(alpha: 0.05),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: c.withValues(alpha: 0.35)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      Icon(Icons.workspace_premium, size: 20, color: c),
-                      const SizedBox(width: 8),
-                      Text(T.s('subscription'),
-                          style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: kInk)),
-                    ]),
-                    const SizedBox(height: 10),
-                    if (loading)
-                      const Center(child: CircularProgressIndicator())
-                    else if (sub == null)
-                      Text(T.s('no_sub'),
-                          style: const TextStyle(color: kMuted))
-                    else ...[
-                      Row(children: [
-                        Expanded(
-                          child: Text('${T.s('plan')}: ${sub!['plan_name']}',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w600)),
-                        ),
-                        statusPill(subStatus(sub!['status']), c),
+            const SizedBox(height: 12),
+            Builder(builder: (context) {
+              if (state.accountsHidden) return const SizedBox.shrink();
+              final c = subColor(sub);
+              return Card(
+                color: c.withValues(alpha: 0.05),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: c.withValues(alpha: 0.35)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Icon(Icons.workspace_premium, size: 20, color: c),
+                          const SizedBox(width: 8),
+                          Text(T.s('subscription'),
+                              style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: kInk)),
+                        ]),
+                        const SizedBox(height: 10),
+                        if (state.loading)
+                          const Center(child: CircularProgressIndicator())
+                        else if (sub == null)
+                          Text(T.s('no_sub'),
+                              style: const TextStyle(color: kMuted))
+                        else ...[
+                          Row(children: [
+                            Expanded(
+                              child: Text('${T.s('plan')}: ${sub['plan_name']}',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600)),
+                            ),
+                            statusPill(subStatus(sub['status']), c),
+                          ]),
+                          const SizedBox(height: 6),
+                          Text(
+                              '${T.s('sub_start')}: ${df.format(DateTime.parse(sub['starts_at']).toLocal())}',
+                              style: const TextStyle(color: kMuted, fontSize: 13.5)),
+                          Text(
+                              '${T.s('sub_end')}: ${df.format(DateTime.parse(sub['ends_at']).toLocal())}',
+                              style: const TextStyle(color: kMuted, fontSize: 13.5)),
+                          Text(
+                              '${T.s('sub_duration')}: ${sub['duration_days']} ${T.s('day_unit')}',
+                              style: const TextStyle(color: kMuted, fontSize: 13.5)),
+                          const SizedBox(height: 4),
+                          Text(
+                              '${T.s('days_left')}: ${sub['days_left']} ${T.s('day_unit')}',
+                              style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: c)),
+                        ],
                       ]),
-                      const SizedBox(height: 6),
-                      Text(
-                          '${T.s('sub_start')}: ${df.format(DateTime.parse(sub!['starts_at']).toLocal())}',
-                          style: const TextStyle(color: kMuted, fontSize: 13.5)),
-                      Text(
-                          '${T.s('sub_end')}: ${df.format(DateTime.parse(sub!['ends_at']).toLocal())}',
-                          style: const TextStyle(color: kMuted, fontSize: 13.5)),
-                      Text(
-                          '${T.s('sub_duration')}: ${sub!['duration_days']} ${T.s('day_unit')}',
-                          style: const TextStyle(color: kMuted, fontSize: 13.5)),
-                      const SizedBox(height: 4),
-                      Text(
-                          '${T.s('days_left')}: ${sub!['days_left']} ${T.s('day_unit')}',
-                          style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: c)),
-                    ],
-                  ]),
+                ),
+              );
+            }),
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: billingCard(state),
             ),
-          );
-        }),
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: billingCard(),
-        ),
-        const SizedBox(height: 12),
-        Builder(builder: (context) {
-          final tiles = nativeSettingsTiles(context, () {
-            if (mounted) setState(() {});
-          });
-          if (tiles.isEmpty) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Card(child: Column(children: tiles)),
-          );
-        }),
-        Card(
-          child: Column(children: [
-            ListTile(
-              leading: const Icon(Icons.block),
-              title: Text(T.s('blocked_list')),
-              trailing: const Icon(Icons.chevron_left, color: kMuted),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const BlockedPhonesScreen())),
-            ),
-            const Divider(height: 1, indent: 14, endIndent: 14),
-            ListTile(
-              leading: const Icon(Icons.language),
-              title: Text(T.s('language')),
-              subtitle: Text(T.lang == 'ar' ? kLangNameAr : kLangNameEn),
-              onTap: () async {
-                T.lang = T.lang == 'ar' ? 'en' : 'ar';
-                langNotifier.value = T.lang;
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.setString('lang', T.lang);
-              },
-            ),
-            const Divider(height: 1, indent: 14, endIndent: 14),
-            ListTile(
-              leading: const Icon(Icons.logout, color: kDanger),
-              title: Text(T.s('logout'),
-                  style: const TextStyle(color: kDanger)),
-              onTap: () async {
-                // Confirm first: an accidental tap must never log out.
-                final sure = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: Text(T.s('logout')),
-                    content: Text(T.s('logout_sure')),
-                    actions: [
-                      TextButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: Text(T.s('back'))),
-                      FilledButton(
-                          style: FilledButton.styleFrom(
-                              backgroundColor: kDanger),
-                          onPressed: () => Navigator.pop(ctx, true),
-                          child: Text(T.s('logout'))),
-                    ],
-                  ),
-                );
-                if (sure != true) return;
-                await unregisterPushToken();
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.clear();
-                // forceLogout deletes the device token, the realtime refresh key and the
-                // orders cache from secure storage, then opens the activation screen. The
-                // plain `Api.token = null` this used to do left the token on the device, so
-                // the next launch signed the same store back in.
-                await Api.forceLogout(notify: false);
-              },
+            const SizedBox(height: 12),
+            Builder(builder: (context) {
+              final tiles = nativeSettingsTiles(context,
+                  () => context.read<SettingsCubit>().refreshTiles());
+              if (tiles.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Card(child: Column(children: tiles)),
+              );
+            }),
+            Card(
+              child: Column(children: [
+                ListTile(
+                  leading: const Icon(Icons.block),
+                  title: Text(T.s('blocked_list')),
+                  trailing: const Icon(Icons.chevron_left, color: kMuted),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const BlockedPhonesScreen())),
+                ),
+                const Divider(height: 1, indent: 14, endIndent: 14),
+                ListTile(
+                  leading: const Icon(Icons.language),
+                  title: Text(T.s('language')),
+                  subtitle: Text(T.lang == 'ar' ? kLangNameAr : kLangNameEn),
+                  onTap: () async {
+                    T.lang = T.lang == 'ar' ? 'en' : 'ar';
+                    langNotifier.value = T.lang;
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setString('lang', T.lang);
+                  },
+                ),
+                const Divider(height: 1, indent: 14, endIndent: 14),
+                ListTile(
+                  leading: const Icon(Icons.logout, color: kDanger),
+                  title: Text(T.s('logout'),
+                      style: const TextStyle(color: kDanger)),
+                  onTap: () async {
+                    // Confirm first: an accidental tap must never log out.
+                    final sure = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: Text(T.s('logout')),
+                        content: Text(T.s('logout_sure')),
+                        actions: [
+                          TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: Text(T.s('back'))),
+                          FilledButton(
+                              style: FilledButton.styleFrom(
+                                  backgroundColor: kDanger),
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: Text(T.s('logout'))),
+                        ],
+                      ),
+                    );
+                    if (sure != true) return;
+                    await unregisterPushToken();
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.clear();
+                    // forceLogout deletes the device token, the realtime refresh key and the
+                    // orders cache from secure storage, then opens the activation screen. The
+                    // plain `Api.token = null` this used to do left the token on the device, so
+                    // the next launch signed the same store back in.
+                    await Api.forceLogout(notify: false);
+                  },
+                ),
+              ]),
             ),
           ]),
-        ),
-      ]),
+        );
+      },
     );
   }
 }

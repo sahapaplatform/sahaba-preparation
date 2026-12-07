@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/api.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
+import '../state/items_cubit.dart';
 
 // ===================== items =====================
 // تبويب المنيو: كل صنف وتحته مجموعات إضافاته وخياراتها، وكل صنف وكل خيار
@@ -10,87 +11,20 @@ import '../core/theme.dart';
 // menu_items، والخيار بـ is_active على modifier_options — دالة المنيو العامة
 // للعميل بتفلتر الاتنين، فالتغيير بيظهر للعميل على طول.
 
-class ItemsScreen extends StatefulWidget {
+class ItemsScreen extends StatelessWidget {
   const ItemsScreen({super.key});
+
   @override
-  State<ItemsScreen> createState() => _ItemsScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ItemsCubit(),
+      child: const _ItemsView(),
+    );
+  }
 }
 
-class _ItemsScreenState extends State<ItemsScreen> {
-  List<dynamic> items = [];
-  bool loading = true;
-  bool failed = false;
-  final toggling = <dynamic>{};
-
-  @override
-  void initState() {
-    super.initState();
-    load();
-  }
-
-  Future<void> load() async {
-    try {
-      final j = await Api.call('GET', 'app/items');
-      if (mounted) {
-        setState(() {
-          items = j['items'] ?? [];
-          loading = false;
-          failed = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          loading = false;
-          failed = true;
-        });
-      }
-    }
-  }
-
-  void _fail(void Function() revert) {
-    if (mounted) {
-      setState(revert);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(T.s('error'))));
-    }
-  }
-
-  Future<void> toggle(dynamic it, bool v) async {
-    // One in-flight change per item: rapid flips must not race two PATCHes.
-    if (toggling.contains(it['id'])) return;
-    toggling.add(it['id']);
-    setState(() => it['is_available'] = v);
-    try {
-      await Api.call('PATCH', 'app/items/${it['id']}',
-          body: {'is_available': v});
-    } catch (_) {
-      _fail(() => it['is_available'] = !v);
-    } finally {
-      toggling.remove(it['id']);
-    }
-  }
-
-  Future<void> toggleOption(dynamic o, bool v) async {
-    if (toggling.contains(o['id'])) return;
-    toggling.add(o['id']);
-    setState(() => o['is_active'] = v);
-    try {
-      await Api.call('PATCH', 'app/modifier-options/${o['id']}',
-          body: {'is_active': v});
-    } catch (_) {
-      _fail(() => o['is_active'] = !v);
-    } finally {
-      toggling.remove(o['id']);
-    }
-  }
-
-  // One switch for a whole modifier group: sets every option in it on/off (options keep their own switches).
-  Future<void> toggleGroup(dynamic g, bool v) async {
-    for (final o in (g['options'] as List?) ?? []) {
-      if ((o['is_active'] == true) != v) await toggleOption(o, v);
-    }
-  }
+class _ItemsView extends StatelessWidget {
+  const _ItemsView();
 
   String _money(dynamic v) {
     final d = (v is num) ? v.toDouble() : double.tryParse('$v') ?? 0;
@@ -128,7 +62,8 @@ class _ItemsScreenState extends State<ItemsScreen> {
     );
   }
 
-  Widget _itemTile(dynamic it) {
+  Widget _itemTile(BuildContext context, dynamic it) {
+    final cubit = context.read<ItemsCubit>();
     final groups = (it['modifier_groups'] as List?) ?? [];
     final off = it['is_available'] != true;
     return Padding(
@@ -161,7 +96,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
               ),
               Switch(
                   value: it['is_available'] == true,
-                  onChanged: (v) => toggle(it, v)),
+                  onChanged: (v) => cubit.toggle(it, v)),
             ]),
             for (final g in groups)
               Container(
@@ -182,8 +117,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
                                 color: kBrand)),
                       ),
                       Switch(
-                          value: ((g['options'] as List?) ?? []).any((o) => o['is_active'] == true),
-                          onChanged: (v) => toggleGroup(g, v)),
+                          value: ((g['options'] as List?) ?? [])
+                              .any((o) => o['is_active'] == true),
+                          onChanged: (v) => cubit.toggleGroup(g, v)),
                     ]),
                   ),
                   for (final o in (g['options'] as List?) ?? [])
@@ -208,7 +144,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                         ),
                         Switch(
                             value: o['is_active'] == true,
-                            onChanged: (v) => toggleOption(o, v)),
+                            onChanged: (v) => cubit.toggleOption(o, v)),
                       ]),
                     ),
                   const SizedBox(height: 4),
@@ -222,59 +158,63 @@ class _ItemsScreenState extends State<ItemsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cats = <String, List<dynamic>>{};
-    for (final it in items) {
-      cats.putIfAbsent(it['category'] ?? '', () => []).add(it);
-    }
-    return Scaffold(
-      appBar: brandedAppBar(T.s('items')),
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : failed
-              ? Center(
-                  child: TextButton(
-                      onPressed: () {
-                        setState(() {
-                          loading = true;
-                          failed = false;
-                        });
-                        load();
-                      },
-                      child: Text(T.s('retry'))))
-              : items.isEmpty
-              ? Center(child: Text(T.s('items_empty')))
-              : RefreshIndicator(
-                  onRefresh: load,
-                  child: ListView(children: [
-                    for (final e in cats.entries) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
-                        child: Row(children: [
-                          Text(e.key,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16.5,
-                                  color: kInk)),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: kBrandTint,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text('${e.value.length}',
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: kBrand)),
+    return BlocConsumer<ItemsCubit, ItemsState>(
+        // رسالة الفشل تطلع مرة واحدة لكل محاولة فاشلة.
+        listenWhen: (prev, next) => next.errorTick != prev.errorTick,
+        listener: (context, state) => ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(T.s('error')))),
+        builder: (context, state) {
+          final cats = <String, List<dynamic>>{};
+          for (final it in state.items) {
+            cats.putIfAbsent(it['category'] ?? '', () => []).add(it);
+          }
+          return Scaffold(
+            appBar: brandedAppBar(T.s('items')),
+            body: state.loading
+                ? const Center(child: CircularProgressIndicator())
+                : state.failed
+                    ? Center(
+                        child: TextButton(
+                            onPressed: () => context.read<ItemsCubit>().retry(),
+                            child: Text(T.s('retry'))))
+                    : state.items.isEmpty
+                        ? Center(child: Text(T.s('items_empty')))
+                        : RefreshIndicator(
+                            onRefresh: context.read<ItemsCubit>().load,
+                            child: ListView(children: [
+                              for (final e in cats.entries) ...[
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 18, 16, 6),
+                                  child: Row(children: [
+                                    Text(e.key,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 16.5,
+                                            color: kInk)),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: kBrandTint,
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                      ),
+                                      child: Text('${e.value.length}',
+                                          style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: kBrand)),
+                                    ),
+                                  ]),
+                                ),
+                                for (final it in e.value) _itemTile(context, it),
+                              ],
+                            ]),
                           ),
-                        ]),
-                      ),
-                      for (final it in e.value) _itemTile(it),
-                    ],
-                  ]),
-                ),
-    );
+          );
+        },
+      );
   }
 }

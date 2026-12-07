@@ -1,23 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/format.dart';
 import '../core/i18n.dart';
 import '../core/nav_key.dart';
 import '../core/theme.dart';
+import '../state/order_sheet_cubit.dart';
 import './block_phone_button.dart';
 
-class OrderSheet extends StatefulWidget {
+class OrderSheet extends StatelessWidget {
   final dynamic o;
   final Future<void> Function(String id, String action, {String? reason}) onAct;
   final Future<void> Function({bool quiet}) onChanged;
   const OrderSheet(
       {super.key, required this.o, required this.onAct, required this.onChanged});
+
   @override
-  State<OrderSheet> createState() => _OrderSheetState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => OrderSheetCubit(),
+      child: _OrderSheetView(o: o, onAct: onAct, onChanged: onChanged),
+    );
+  }
 }
 
-class _OrderSheetState extends State<OrderSheet> {
-  bool _cancelling = false;
+class _OrderSheetView extends StatefulWidget {
+  final dynamic o;
+  final Future<void> Function(String id, String action, {String? reason}) onAct;
+  final Future<void> Function({bool quiet}) onChanged;
+  const _OrderSheetView(
+      {required this.o, required this.onAct, required this.onChanged});
+
+  @override
+  State<_OrderSheetView> createState() => _OrderSheetViewState();
+}
+
+class _OrderSheetViewState extends State<_OrderSheetView> {
   final _reason = TextEditingController();
 
   @override
@@ -40,9 +58,6 @@ class _OrderSheetState extends State<OrderSheet> {
     }
   }
 
-  // واحد في المرة: سبب الإلغاء بيتكتب جوه الشيت نفسه، مفيش dialog فوق الشيت.
-  void cancelFlow() => setState(() => _cancelling = true);
-
   Future<void> _confirmCancel() async {
     final reason = _reason.text.trim();
     Navigator.of(context).pop();
@@ -57,8 +72,16 @@ class _OrderSheetState extends State<OrderSheet> {
     }
   }
 
+  // واحد في المرة: سبب الإلغاء بيتكتب جوه الشيت نفسه، مفيش dialog فوق الشيت.
+  void cancelFlow() => context.read<OrderSheetCubit>().startCancel();
+
   @override
   Widget build(BuildContext context) {
+    return BlocBuilder<OrderSheetCubit, OrderSheetState>(
+        builder: (context, sheet) => _build(context, sheet));
+  }
+
+  Widget _build(BuildContext context, OrderSheetState sheet) {
     final o = widget.o;
     final status = o['status'];
     final method = '${o['payment_method']}';
@@ -586,7 +609,7 @@ class _OrderSheetState extends State<OrderSheet> {
                 if (i > 0) const SizedBox(height: 8),
                 actionButtons[i],
               ],
-              if (cancelAllowed && !_cancelling)
+              if (cancelAllowed && !sheet.cancelling)
                 Center(
                   child: TextButton(
                       onPressed: cancelFlow,
@@ -595,7 +618,7 @@ class _OrderSheetState extends State<OrderSheet> {
                               color: Colors.red,
                               fontWeight: FontWeight.w600))),
                 ),
-              if (cancelAllowed && _cancelling) ...[
+              if (cancelAllowed && sheet.cancelling) ...[
                 const SizedBox(height: 10),
                 TextField(
                   controller: _reason,
@@ -608,7 +631,7 @@ class _OrderSheetState extends State<OrderSheet> {
                 Row(children: [
                   Expanded(
                     child: OutlinedButton(
-                        onPressed: () => setState(() => _cancelling = false),
+                        onPressed: () => context.read<OrderSheetCubit>().cancelBack(),
                         child: Text(T.s('back'))),
                   ),
                   const SizedBox(width: 8),
