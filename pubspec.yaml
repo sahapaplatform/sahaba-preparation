@@ -46,6 +46,8 @@ dependencies:
   package_info_plus: ^10.2.2
   flutter_bloc: ^9.1.2
   equatable: ^3.0.0
+  go_router: ^18.1.5
+  get_it: ^9.3.0
 
 dev_dependencies:
   flutter_test:
