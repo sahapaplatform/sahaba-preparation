@@ -37,6 +37,7 @@ const Map<String, String> kArBilling = {
   'expired': 'منتهي',
   'cancelled': 'ملغي',
   'no_sub': 'مفيش اشتراك مسجل',
+  'sub_load_failed': 'مقدرناش نجيب بيانات الاشتراك',
 };
 
 const Map<String, String> kEnBilling = {
@@ -76,4 +77,5 @@ const Map<String, String> kEnBilling = {
   'expired': 'Expired',
   'cancelled': 'Cancelled',
   'no_sub': 'No subscription on record',
+  'sub_load_failed': "Couldn't load subscription details",
 };

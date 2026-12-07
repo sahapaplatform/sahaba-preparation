@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/constants/i18n.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/services/session.dart';
@@ -19,6 +20,9 @@ class SettingsState extends Equatable {
     this.bill,
     this.loading = true,
     this.accountsHidden = false,
+    this.subHidden = false,
+    this.subFailed = false,
+    this.subError,
     this.tilesTick = 0,
   });
 
@@ -28,6 +32,18 @@ class SettingsState extends Equatable {
 
   /// الأدمن قفل كارت الحسابات: مفيش كارت اشتراك ولا حسابات.
   final bool accountsHidden;
+
+  /// المتجر متوقف له كارت الاشتراك (STORE_SUBSCRIPTION_HIDDEN): الكارت يختفى
+  /// زى كارت الحسابات، وميقولش «مفيش اشتراك».
+  final bool subHidden;
+
+  /// نداء الاشتراك نفسه فشل (شبكة / 401 / 403 / 500 / timeout): الشاشة تقول
+  /// «مقدرناش نجيب البيانات» وتدّى «حاول تانى». «مفيش اشتراك» للحالة الوحيدة
+  /// اللى الرد فيها نجح والاشتراك جوه null.
+  final bool subFailed;
+
+  /// نص الفشل المعروض (من T.errOf)، أو null لو مفيش فشل.
+  final String? subError;
 
   /// بيزيد لما تيل الإشعارات يطلب يتحدّث فى مكانه (بعد إعادة تسجيل التوكن).
   final int tilesTick;
@@ -39,6 +55,10 @@ class SettingsState extends Equatable {
     bool clearBill = false,
     bool? loading,
     bool? accountsHidden,
+    bool? subHidden,
+    bool? subFailed,
+    String? subError,
+    bool clearSubError = false,
     int? tilesTick,
   }) =>
       SettingsState(
@@ -46,11 +66,15 @@ class SettingsState extends Equatable {
         bill: clearBill ? null : (bill ?? this.bill),
         loading: loading ?? this.loading,
         accountsHidden: accountsHidden ?? this.accountsHidden,
+        subHidden: subHidden ?? this.subHidden,
+        subFailed: subFailed ?? this.subFailed,
+        subError: clearSubError ? null : (subError ?? this.subError),
         tilesTick: tilesTick ?? this.tilesTick,
       );
 
   @override
-  List<Object?> get props => [sub, bill, loading, accountsHidden, tilesTick];
+  List<Object?> get props =>
+      [sub, bill, loading, accountsHidden, subHidden, subFailed, subError, tilesTick];
 }
 
 class SettingsCubit extends Cubit<SettingsState> {
@@ -97,11 +121,21 @@ class SettingsCubit extends Cubit<SettingsState> {
         sub: sub,
         clearSub: sub == null,
         loading: false,
+        subHidden: false,
+        subFailed: false,
+        clearSubError: true,
       ));
     } catch (e) {
       if (isClosed) return;
+      // المتجر متوقف له كارت الاشتراك: الكارت يختفى زى كارت الحسابات، وميقولش
+      // «مفيش اشتراك» لأن الاشتراك موجود والسيرفر هو اللى رفض يعرضه.
+      final hidden = e is ApiError && e.code == 'STORE_SUBSCRIPTION_HIDDEN';
       emit(state.copyWith(
         loading: false,
+        subHidden: hidden,
+        subFailed: !hidden,
+        subError: hidden ? null : _subErrorText(e),
+        clearSubError: hidden,
         accountsHidden:
             e is ApiError && e.code == 'STORE_ACCOUNTS_HIDDEN' ? true : null,
       ));
@@ -111,6 +145,20 @@ class SettingsCubit extends Cubit<SettingsState> {
       if (isClosed) return;
       emit(state.copyWith(bill: b));
     } catch (_) {}
+  }
+
+  /// «حاول تانى» بعد فشل نداء الاشتراك: نفس التحميل من الأول.
+  Future<void> retry() {
+    emit(state.copyWith(loading: true, subFailed: false, clearSubError: true));
+    return load();
+  }
+
+  /// نص الفشل: T.errOf لو عندها سبب محدد (شبكة / جلسة / طلبات كتير)، وإلا
+  /// رسالة الاشتراك نفسها. النص العام «حصل خطأ في الاتصال» مش بيقول للمتجر
+  /// إيه اللى فشل، فالاشتراك ليه رسالته.
+  String _subErrorText(Object e) {
+    final m = T.errOf(e);
+    return m == T.s('error') ? T.s('sub_load_failed') : m;
   }
 
   /// خروج المتجر من الجهاز ده (يفك الإشعارات ويمسح التوكن ويفتح التفعيل).
