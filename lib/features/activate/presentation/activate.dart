@@ -78,13 +78,13 @@ class _ActivateViewState extends State<_ActivateView> {
                           border: const OutlineInputBorder(),
                           errorText: error,
                         ),
-                        onChanged: (_) => setState(() {}),
+                        onChanged: context.read<ActivateCubit>().setCode,
                         onSubmitted: (_) =>
                             context.read<ActivateCubit>().activate(ctrl.text),
                       ),
                       const SizedBox(height: AppSpacing.s16),
                       FilledButton(
-                        onPressed: (busy || ctrl.text.trim().isEmpty)
+                        onPressed: (busy || !state.canSubmit)
                             ? null
                             : () =>
                                 context.read<ActivateCubit>().activate(ctrl.text),

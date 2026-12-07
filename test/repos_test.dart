@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:restaurant/core/di/locator.dart';
 import 'package:restaurant/features/blocked_phones/domain/blocked_phone.dart';
 import 'package:restaurant/features/activate/domain/activate_repo.dart';
+import 'package:restaurant/features/activate/state/activate_cubit.dart';
 import 'package:restaurant/features/blocked_phones/domain/blocked_phones_repo.dart';
 import 'package:restaurant/features/hours/domain/hours_repo.dart';
 import 'package:restaurant/features/items/domain/items_repo.dart';
@@ -14,6 +15,12 @@ import 'package:restaurant/features/blocked_phones/state/blocked_phones_cubit.da
 import 'package:restaurant/features/hours/state/hours_cubit.dart';
 import 'package:restaurant/features/items/state/items_cubit.dart';
 import 'package:restaurant/features/settings/state/settings_cubit.dart';
+
+class FakeActivateRepo implements ActivateRepo {
+  @override
+  Future<Map<String, dynamic>> activate(String code) async =>
+      {'token': 't', 'restaurant': {'name': 'مطعم', 'slug': 's'}};
+}
 
 class FakeItemsRepo implements ItemsRepo {
   FakeItemsRepo(this._items);
@@ -85,6 +92,17 @@ void main() {
     expect(settingsRepo(), isA<ApiSettingsRepo>());
     expect(blockedPhonesRepo(), isA<ApiBlockedPhonesRepo>());
     expect(activateRepo(), isA<ApiActivateRepo>());
+  });
+
+  test('ActivateCubit بيفتح الزرار من الحالة من غير setState', () async {
+    final c = ActivateCubit(repo: FakeActivateRepo());
+    expect(c.state.canSubmit, isFalse);
+    c.setCode('  ');
+    expect(c.state.canSubmit, isFalse);
+    c.setCode('1234');
+    expect(c.state.canSubmit, isTrue);
+    expect(c.state, isA<ActivateIdle>());
+    await c.close();
   });
 
   test('ItemsCubit بيحمّل الأصناف من الـrepo ويقلّب التوفر', () async {
