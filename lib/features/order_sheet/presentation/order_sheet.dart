@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../app/nav_key.dart';
@@ -57,7 +57,7 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
       await widget.onAct(widget.o['id'], action, reason: reason);
     } catch (e) {
       final ctx = navKey.currentContext;
-      if (ctx != null) {
+      if (ctx != null && ctx.mounted) {
         ScaffoldMessenger.of(ctx)
             .showSnackBar(SnackBar(content: Text(T.errOf(e))));
       }
@@ -71,7 +71,7 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
       await widget.onAct(widget.o['id'], 'cancelled', reason: reason);
     } catch (e) {
       final ctx = navKey.currentContext;
-      if (ctx != null) {
+      if (ctx != null && ctx.mounted) {
         ScaffoldMessenger.of(ctx)
             .showSnackBar(SnackBar(content: Text(T.errOf(e))));
       }

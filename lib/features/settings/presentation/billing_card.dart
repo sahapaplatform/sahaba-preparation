@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart' as intl;
 
 import '../../../core/constants/i18n.dart';
@@ -65,7 +65,7 @@ class BillingCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(AppSpacing.s14),
             decoration: BoxDecoration(
-              color: dirColor(balance).withOpacity(0.08),
+              color: dirColor(balance).withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(AppSizes.r14),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -235,6 +235,7 @@ class _SettingsView extends StatelessWidget {
                       ),
                     );
                     if (sure != true) return;
+                    if (!context.mounted) return;
                     // الكيوبت بيفك الإشعارات وينضّف التفضيلات والتوكن والكاش
                     // من التخزين الآمن، وبعدها بيفتح شاشة التفعيل.
                     await context.read<SettingsCubit>().logout();

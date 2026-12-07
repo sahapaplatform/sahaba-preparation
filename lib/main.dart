@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show PlatformDispatcher;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import './core/theme/app_spacing.dart';
-import './core/theme/app_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import './app/app.dart';

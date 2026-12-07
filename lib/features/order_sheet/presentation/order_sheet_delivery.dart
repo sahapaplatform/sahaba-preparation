@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/i18n.dart';
 import '../../../core/theme/theme.dart';
@@ -69,7 +69,7 @@ class OrderSheetDelivery extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: const LinearGradient(colors: [kBrandTint, kBrandSoft]),
             borderRadius: BorderRadius.circular(AppSizes.r14),
-            border: Border.all(color: kBrand.withOpacity(0.22)),
+            border: Border.all(color: kBrand.withValues(alpha: 0.22)),
           ),
           child: Row(children: [
             Container(
@@ -108,7 +108,7 @@ class OrderSheetDelivery extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(AppSizes.r8),
-                        border: Border.all(color: kBrand.withOpacity(0.25)),
+                        border: Border.all(color: kBrand.withValues(alpha: 0.25)),
                       ),
                       child: Text(ch,
                           style: const TextStyle(
