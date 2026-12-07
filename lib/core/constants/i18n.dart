@@ -184,12 +184,13 @@ class T {
         case 'SLUG_TAKEN':
         case 'WEEK_MUST_START_SATURDAY':
           return ar ? 'مالكش صلاحية للعملية دي من الحساب ده.' : 'This account does not have permission for that.';
+        case 'CODE_EXPIRED':
+        case 'INVALID_CODE':
+          return s('activate_bad');
         case 'INVALID_REQUEST':
         case 'INVALID_JSON':
         case 'PAYLOAD_TOO_LARGE':
         case 'CONFLICT':
-        case 'CODE_EXPIRED':
-        case 'INVALID_CODE':
         case 'TOO_LATE':
         case 'INVALID_SIGNATURE':
           return ar ? 'البيانات مش مظبوطة، راجعها وحاول تاني.' : 'The data is not valid, check it and try again.';
@@ -206,7 +207,8 @@ class T {
           return ar ? 'الحاجة دي اتغيّرت أو مش موجودة، حدّث الشاشة.' : 'This item changed or does not exist, refresh the screen.';
       }
       // كود سيرفر مش معروف: برضه مش «مفيش نت».
-      return s('request_rejected');
+      // كود مش معروف: الرسالة العامة (الشاشات بتستبدلها برسالتها الخاصة).
+      return s('error');
     }
     if (type.contains('Socket') || type.contains('Timeout') || type.contains('ClientException') || type.contains('Handshake')) {
       return ar ? 'مفيش اتصال بالإنترنت، اتأكد من الشبكة وحاول تاني' : 'No internet connection, check your network and try again';
