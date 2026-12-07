@@ -53,3 +53,6 @@ keystore/
 android/keystore.properties
 android/app/sahaba-release.keystore
 .firebase/
+
+# Vercel/Firebase build dist/ themselves (see build.sh); no longer committed
+/dist/
