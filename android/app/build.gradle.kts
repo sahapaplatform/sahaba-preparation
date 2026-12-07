@@ -45,7 +45,7 @@ android {
 
     signingConfigs {
         create("release") {
-            keyAlias = keystoreProperties.getProperty("keyAlias", "menue")
+            keyAlias = keystoreProperties.getProperty("keyAlias", "sahaba")
             keyPassword = keystoreProperties.getProperty("keyPassword", "")
             storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
             storePassword = keystoreProperties.getProperty("storePassword", "")
