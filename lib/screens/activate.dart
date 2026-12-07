@@ -48,7 +48,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
           error = e.code == 'INVALID_CODE'
               ? T.s('activate_bad')
               : e.code == 'WRONG_APP_CODE'
-                  ? 'الكود ده بتاع تطبيق المتجر — استخدم كود الاستقبال.'
+                  ? T.s('activate_wrong_app')
                   : T.errOf(e));
     } catch (e) {
       setState(() => error = T.errOf(e));

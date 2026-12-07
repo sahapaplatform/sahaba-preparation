@@ -302,7 +302,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(
               leading: const Icon(Icons.language),
               title: Text(T.s('language')),
-              subtitle: Text(T.lang == 'ar' ? 'العربية' : 'English'),
+              subtitle: Text(T.lang == 'ar' ? kLangNameAr : kLangNameEn),
               onTap: () async {
                 T.lang = T.lang == 'ar' ? 'en' : 'ar';
                 langNotifier.value = T.lang;

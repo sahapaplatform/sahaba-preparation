@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
+import 'i18n.dart';
 
 // In-app update check for APKs installed outside Google Play.
 // Reads a tiny public version.json, compares the installed build number and
@@ -41,21 +42,21 @@ class Updater {
       builder: (ctx) => PopScope(
         canPop: !force,
         child: AlertDialog(
-          title: const Text('تحديث جديد متاح'),
+          title: const Text(kUpdAvailable),
           content: Text(force
-              ? 'لازم تحدّث التطبيق عشان يكمل شغل. ${notes.isEmpty ? '' : '\n$notes'}'
-              : 'فيه نسخة أحدث من التطبيق. ${notes.isEmpty ? '' : '\n$notes'}'),
+              ? '$kUpdRequired${updNotes(notes)}'
+              : '$kUpdOptional${updNotes(notes)}'),
           actions: [
             if (!force)
               TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('لاحقاً')),
+                  child: const Text(kUpdLater)),
             FilledButton(
                 onPressed: () async {
                   await AndroidIntent(action: 'action_view', data: apk)
                       .launch();
                 },
-                child: const Text('تحديث الآن')),
+                child: const Text(kUpdNow)),
           ],
         ),
       ),
@@ -92,7 +93,7 @@ class Updater {
       final apk = (j['apkUrl'] ?? '').toString();
       if (!context.mounted) return;
       if (latest <= mine || apk.isEmpty) {
-        await _resultDialog(context, 'التطبيق محدث لآخر نسخة ✓');
+        await _resultDialog(context, kUpdUpToDate);
         return;
       }
       _shown = true;
@@ -103,7 +104,7 @@ class Updater {
     } catch (_) {
       if (!context.mounted) return;
       await _resultDialog(
-          context, 'معرفناش نتحقق من التحديث. تأكد من النت وحاول تاني.');
+          context, kUpdCheckFailed);
     }
   }
 
@@ -111,11 +112,11 @@ class Updater {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('تحديث التطبيق'),
+        title: const Text(kUpdTitle),
         content: Text(msg),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('تمام')),
+              onPressed: () => Navigator.pop(ctx), child: const Text(kUpdOk)),
         ],
       ),
     );

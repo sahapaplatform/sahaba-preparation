@@ -29,7 +29,7 @@ Future<void> main() async {
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Text(T.lang == 'ar' ? 'حصلت مشكلة بسيطة، اسحب الشاشة للتحديث' : 'Something went wrong, pull to refresh',
+            child: Text(T.s('err_generic_pull'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 14, color: kMuted)),
           ),

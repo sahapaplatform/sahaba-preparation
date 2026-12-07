@@ -381,8 +381,8 @@ class OrdersScreenState extends State<OrdersScreen>
 String money(dynamic v) {
   final d = (v is num) ? v.toDouble() : double.tryParse('$v') ?? 0;
   return d == d.roundToDouble()
-      ? '${d.toStringAsFixed(0)} ج'
-      : '${d.toStringAsFixed(2)} ج';
+      ? '${d.toStringAsFixed(0)} $kEgpSuffix'
+      : '${d.toStringAsFixed(2)} $kEgpSuffix';
 }
 
 String fmtTime(String? iso) {

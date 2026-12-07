@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:html' as html;
 
 import 'package:flutter/material.dart';
+import 'i18n.dart';
 
 // ===================== push (web) =====================
 // Web reality: no FCM/service-worker push here — orders refresh by polling
@@ -64,11 +65,11 @@ Future<void> requestNotifPerm() async {
   }
 }
 
-String fcmConfigLine() => 'نسخة المتصفح — الطلبات بتتحدث تلقائيًا';
+String fcmConfigLine() => kPushWebVersion;
 
 List<List<String>> fcmDiagRows() => [
-      ['الحالة', 'نسخة المتصفح'],
-      ['التفاصيل', 'الطلبات بتتحدث تلقائيًا، والإنذار بيرن وهي الصفحة مفتوحة'],
+      [kPushLabelState, kPushWebStatus],
+      [kPushLabelDetails, kPushWebDetails],
     ];
 
 Future<void> registerPushToken({bool manual = false}) async {}
