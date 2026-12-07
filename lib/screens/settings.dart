@@ -3,9 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../core/network/api.dart';
 import '../core/constants/i18n.dart';
-import '../core/services/push.dart';
 import '../core/theme/theme.dart';
 import './billing_card.dart';
 import '../state/settings_cubit.dart';
@@ -194,14 +192,9 @@ class _SettingsView extends StatelessWidget {
                       ),
                     );
                     if (sure != true) return;
-                    await unregisterPushToken();
-                    final prefs = await SharedPreferences.getInstance();
-                    await prefs.clear();
-                    // forceLogout deletes the device token, the realtime refresh key and the
-                    // orders cache from secure storage, then opens the activation screen. The
-                    // plain `Api.token = null` this used to do left the token on the device, so
-                    // the next launch signed the same store back in.
-                    await Api.forceLogout(notify: false);
+                    // الكيوبت بيفك الإشعارات وينضّف التفضيلات والتوكن والكاش
+                    // من التخزين الآمن، وبعدها بيفتح شاشة التفعيل.
+                    await context.read<SettingsCubit>().logout();
                   },
                 ),
               ]),

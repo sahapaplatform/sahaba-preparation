@@ -1,7 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/network/api.dart';
+import '../core/di/locator.dart';
+import '../features/blocked_phones/domain/blocked_phones_repo.dart';
 import '../core/models/blocked_phone.dart';
 import '../screens/blocked_cache.dart';
 
@@ -59,8 +60,9 @@ class BlockPhoneState extends Equatable {
 }
 
 class BlockPhoneCubit extends Cubit<BlockPhoneState> {
-  BlockPhoneCubit({required this.phone})
-      : super(BlockPhoneState(
+  BlockPhoneCubit({required this.phone, BlockedPhonesRepo? repo})
+      : _repo = repo ?? blockedPhonesRepo(),
+        super(BlockPhoneState(
           blockedId: _idFor(BlockedCache.items, phone),
           loading: BlockedCache.items == null && !BlockedCache.tried,
         )) {
@@ -68,6 +70,7 @@ class BlockPhoneCubit extends Cubit<BlockPhoneState> {
   }
 
   final String phone;
+  final BlockedPhonesRepo _repo;
 
   static String? _idFor(List<BlockedPhone>? items, String phone) {
     if (items == null) return null;
@@ -102,11 +105,8 @@ class BlockPhoneCubit extends Cubit<BlockPhoneState> {
 
   Future<void> _load() async {
     try {
-      final j = await Api.call('GET', 'app/blocked-phones')
-          .timeout(const Duration(seconds: 90));
-      BlockedCache.items = (j['items'] as List)
-          .map((e) => BlockedPhone.fromJson(Map<String, dynamic>.from(e as Map)))
-          .toList();
+      BlockedCache.items =
+          await _repo.list().timeout(const Duration(seconds: 90));
     } catch (_) {
       // شبكة بطيئة أو مقطوعة: القيمة المحفوظة بتفضل زى ما هي، والصف بيفضل شغال عليها.
     } finally {
@@ -125,18 +125,15 @@ class BlockPhoneCubit extends Cubit<BlockPhoneState> {
     final wasBlocked = state.blockedId != null;
     try {
       if (wasBlocked) {
-        final id = state.blockedId;
-        await Api.call('DELETE', 'app/blocked-phones/$id');
+        final id = state.blockedId!;
+        await _repo.remove(id);
         BlockedCache.items =
             BlockedCache.items?.where((e) => e.id != id).toList();
         if (!isClosed) {
           emit(state.copyWith(clearBlockedId: true, messageKey: 'unblocked_done'));
         }
       } else {
-        final j = await Api.call('POST', 'app/blocked-phones',
-            body: {'phone': phone});
-        final item = j['item'];
-        final id = item is Map ? '${item['id']}' : null;
+        final id = await _repo.add(phone);
         if (id != null) {
           BlockedCache.items = [
             BlockedPhone(id: id, phone: phone),

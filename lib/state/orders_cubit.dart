@@ -5,7 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/network/api.dart';
+import '../core/di/locator.dart';
+import '../features/orders/domain/orders_repo.dart';
 import '../core/constants/i18n.dart';
 import '../core/services/push.dart';
 import '../core/services/realtime.dart';
@@ -61,8 +62,9 @@ class OrdersState {
 }
 
 class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
-  OrdersCubit({List<dynamic>? cachedOrders})
-      : super(OrdersState(
+  OrdersCubit({List<dynamic>? cachedOrders, OrdersRepo? repo})
+      : _repo = repo ?? ordersRepo(),
+        super(OrdersState(
           // آخر طلبات محفوظة بترسم من أول فريم؛ التحديث بيلحقها.
           orders: cachedOrders ?? const [],
           loading: cachedOrders == null,
@@ -83,12 +85,13 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
     // لو فشل أى جزء منه، السؤال البطيقى (١٢٠ ثانية على أندرويد) شغال زى ما هو.
     rt = RealtimeFeed(
         path: 'app/realtime',
-        token: () => Api.token,
+        token: () => _repo.token,
         prefKey: 'rt_refresh',
         onChange: () => load(quiet: true));
     rt!.start();
   }
 
+  final OrdersRepo _repo;
   Timer? poll;
   StreamSubscription? sub;
   RealtimeFeed? rt;
@@ -116,11 +119,7 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
       final since = incremental
           ? DateTime.tryParse(_lastSync!)?.subtract(const Duration(seconds: 15))
           : null;
-      final j = await Api.call(
-          'GET',
-          since != null
-              ? 'app/orders?limit=200&since=${Uri.encodeQueryComponent(since.toUtc().toIso8601String())}'
-              : 'app/orders?limit=200');
+      final j = await _repo.orders(since: since);
       if (isClosed) return;
       final got = (j['orders'] as List?) ?? [];
       _lastSync =
@@ -180,10 +179,9 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
     }
     try {
       if (action == 'cash') {
-        await Api.call('PATCH', 'app/orders/$id/cash-collected');
+        await _repo.collectCash(id);
       } else {
-        await Api.call('PATCH', 'app/orders/$id/status',
-            body: {'status': action, if (reason != null) 'reason': reason});
+        await _repo.setStatus(id, action, reason: reason);
       }
       unawaited(load(quiet: true));
     } catch (_) {
@@ -199,11 +197,9 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
   // Kept separate from the order list so a failed plan read never blocks orders.
   Future<void> _loadPlan() async {
     try {
-      final j = await Api.call('GET', 'app/subscription');
+      final sub = await _repo.subscription();
       if (isClosed) return;
-      final sub = j['subscription'];
-      emit(state.copyWith(
-          planInfo: sub is Map ? Map<String, dynamic>.from(sub) : null));
+      emit(state.copyWith(planInfo: sub));
     } catch (_) {}
   }
 

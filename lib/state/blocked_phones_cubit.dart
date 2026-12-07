@@ -1,7 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/network/api.dart';
+import '../core/di/locator.dart';
+import '../features/blocked_phones/domain/blocked_phones_repo.dart';
 import '../core/models/blocked_phone.dart';
 import '../screens/blocked_cache.dart';
 
@@ -32,16 +33,17 @@ class BlockedPhonesState extends Equatable {
 }
 
 class BlockedPhonesCubit extends Cubit<BlockedPhonesState> {
-  BlockedPhonesCubit() : super(const BlockedPhonesState()) {
+  BlockedPhonesCubit({BlockedPhonesRepo? repo})
+      : _repo = repo ?? blockedPhonesRepo(),
+        super(const BlockedPhonesState()) {
     load();
   }
 
+  final BlockedPhonesRepo _repo;
+
   Future<void> load() async {
     try {
-      final j = await Api.call('GET', 'app/blocked-phones');
-      final list = (j['items'] as List)
-          .map((e) => BlockedPhone.fromJson(Map<String, dynamic>.from(e as Map)))
-          .toList();
+      final list = await _repo.list();
       BlockedCache.items = list;
       if (isClosed) return;
       emit(state.copyWith(items: list));
@@ -54,7 +56,7 @@ class BlockedPhonesCubit extends Cubit<BlockedPhonesState> {
   Future<void> unblock(BlockedPhone it) async {
     var done = false;
     try {
-      await Api.call('DELETE', 'app/blocked-phones/${it.id}');
+      await _repo.remove(it.id);
       done = true;
     } catch (_) {}
     if (isClosed) return;

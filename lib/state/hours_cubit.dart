@@ -1,7 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/network/api.dart';
+import '../core/di/locator.dart';
+import '../features/hours/domain/hours_repo.dart';
 
 // ===================== hours =====================
 // مواعيد العمل: الأيام السبعة، التحميل/الفشل، وحالة الحفظ.
@@ -60,16 +61,18 @@ class HoursState extends Equatable {
 }
 
 class HoursCubit extends Cubit<HoursState> {
-  HoursCubit() : super(HoursState(hours: defaultHours())) {
+  HoursCubit({HoursRepo? repo})
+      : _repo = repo ?? hoursRepo(),
+        super(HoursState(hours: defaultHours())) {
     load();
   }
 
+  final HoursRepo _repo;
+
   Future<void> load() async {
     try {
-      final j = await Api.call('GET', 'app/hours');
-      final got = {
-        for (final h in (j['hours'] as List)) h['day_of_week'] as int: h
-      };
+      final list = await _repo.hours();
+      final got = {for (final h in list) h['day_of_week'] as int: h};
       if (isClosed) return;
       emit(state.copyWith(
         hours: List.generate(
@@ -98,7 +101,7 @@ class HoursCubit extends Cubit<HoursState> {
   Future<void> save() async {
     emit(state.copyWith(saving: true));
     try {
-      await Api.call('PUT', 'app/hours', body: {'hours': state.hours});
+      await _repo.save(state.hours);
       if (isClosed) return;
       emit(state.copyWith(
           saving: false,

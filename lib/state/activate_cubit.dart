@@ -4,7 +4,9 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../core/network/api.dart';
+import '../core/di/locator.dart';
+import '../core/network/api_error.dart';
+import '../features/activate/domain/activate_repo.dart';
 import '../core/constants/i18n.dart';
 import '../core/services/push.dart';
 import '../core/services/secure_store.dart';
@@ -51,7 +53,11 @@ class ActivateSucceeded extends ActivateState {
 }
 
 class ActivateCubit extends Cubit<ActivateState> {
-  ActivateCubit() : super(const ActivateIdle());
+  ActivateCubit({ActivateRepo? repo})
+      : _repo = repo ?? activateRepo(),
+        super(const ActivateIdle());
+
+  final ActivateRepo _repo;
 
   Future<void> activate(String code) async {
     if (state is ActivateBusy) return;
@@ -62,9 +68,7 @@ class ActivateCubit extends Cubit<ActivateState> {
     }
     emit(const ActivateBusy());
     try {
-      final j = await Api.call('POST', 'app/activate',
-          body: {'code': code.trim(), 'app': 'reception'}, auth: false);
-      Api.token = j['token'];
+      final j = await _repo.activate(code.trim());
       final prefs = await SharedPreferences.getInstance();
       await SecureStore.writeToken(j['token']);
       await prefs.setString('restaurant_name', j['restaurant']?['name'] ?? '');

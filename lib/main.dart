@@ -8,6 +8,7 @@ import 'core/theme/app_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import './app/app.dart';
+import './core/di/locator.dart';
 import './core/network/api.dart';
 import './core/constants/i18n.dart';
 import './core/services/push.dart';
@@ -40,6 +41,8 @@ Future<void> main() async {
         ),
       );
   WidgetsFlutterBinding.ensureInitialized();
+  // تسجيل الـRepos مرة واحدة قبل أى كيوبت.
+  setupLocator();
   // One-time migration: tokens saved by older installs in
   // SharedPreferences move to secure storage, then the old keys are deleted.
   await SecureStore.migrateFromPrefs();

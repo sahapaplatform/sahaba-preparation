@@ -4,7 +4,10 @@ import 'dart:convert';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/network/api.dart';
+import '../core/di/locator.dart';
+import '../core/network/api_error.dart';
+import '../core/services/session.dart';
+import '../features/settings/domain/settings_repo.dart';
 
 // ===================== settings / subscription =====================
 // كارت الاشتراك وكارت الحسابات: التحميل، الاشتراك، الفاتورة، وحالة «الأدمن قفل
@@ -51,7 +54,9 @@ class SettingsState extends Equatable {
 }
 
 class SettingsCubit extends Cubit<SettingsState> {
-  SettingsCubit() : super(const SettingsState()) {
+  SettingsCubit({SettingsRepo? repo})
+      : _repo = repo ?? settingsRepo(),
+        super(const SettingsState()) {
     load();
     // Keep the billing card in sync with the admin panel while this screen is
     // open: flipping "hide accounts card" there applies here within seconds,
@@ -59,12 +64,12 @@ class SettingsCubit extends Cubit<SettingsState> {
     _billPoll = Timer.periodic(const Duration(seconds: 8), (_) => _refreshBill());
   }
 
+  final SettingsRepo _repo;
   Timer? _billPoll;
 
   Future<void> _refreshBill() async {
     try {
-      final b = await Api.call('GET', 'app/billing');
-      final nb = Map<String, dynamic>.from(b);
+      final nb = await _repo.billing();
       if (isClosed) return;
       if (state.accountsHidden) {
         // الأدمن رجّع الكارت: نحمّل الاشتراك تاني
@@ -86,13 +91,11 @@ class SettingsCubit extends Cubit<SettingsState> {
 
   Future<void> load() async {
     try {
-      final j = await Api.call('GET', 'app/subscription');
+      final sub = await _repo.subscription();
       if (isClosed) return;
       emit(state.copyWith(
-        sub: j['subscription'] == null
-            ? null
-            : Map<String, dynamic>.from(j['subscription']),
-        clearSub: j['subscription'] == null,
+        sub: sub,
+        clearSub: sub == null,
         loading: false,
       ));
     } catch (e) {
@@ -104,11 +107,14 @@ class SettingsCubit extends Cubit<SettingsState> {
       ));
     }
     try {
-      final b = await Api.call('GET', 'app/billing');
+      final b = await _repo.billing();
       if (isClosed) return;
-      emit(state.copyWith(bill: Map<String, dynamic>.from(b)));
+      emit(state.copyWith(bill: b));
     } catch (_) {}
   }
+
+  /// خروج المتجر من الجهاز ده (يفك الإشعارات ويمسح التوكن ويفتح التفعيل).
+  Future<void> logout() => logoutLocal();
 
   /// تيل الإشعارات بيرجّع القيمة اللى اتسجلت: نحدّث الشاشة فى مكانها.
   void refreshTiles() => emit(state.copyWith(tilesTick: state.tilesTick + 1));

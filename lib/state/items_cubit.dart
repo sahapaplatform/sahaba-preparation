@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/network/api.dart';
+import '../core/di/locator.dart';
+import '../features/items/domain/items_repo.dart';
 
 // ===================== items =====================
 // تبويب المنيو: الأصناف ومجموعات الإضافات. كل تعديل بيتبعت للسيرفر، ولو فشل
@@ -38,19 +39,22 @@ class ItemsState {
 }
 
 class ItemsCubit extends Cubit<ItemsState> {
-  ItemsCubit() : super(const ItemsState()) {
+  ItemsCubit({ItemsRepo? repo})
+      : _repo = repo ?? itemsRepo(),
+        super(const ItemsState()) {
     load();
   }
+
+  final ItemsRepo _repo;
 
   // One in-flight change per item: rapid flips must not race two PATCHes.
   final _toggling = <dynamic>{};
 
   Future<void> load() async {
     try {
-      final j = await Api.call('GET', 'app/items');
+      final got = await _repo.items();
       if (isClosed) return;
-      emit(state.copyWith(
-          items: j['items'] ?? [], loading: false, failed: false));
+      emit(state.copyWith(items: got, loading: false, failed: false));
     } catch (_) {
       if (isClosed) return;
       emit(state.copyWith(loading: false, failed: true));
@@ -69,7 +73,7 @@ class ItemsCubit extends Cubit<ItemsState> {
     _toggling.add(id);
     emit(state.copyWith(items: _updated(state.items, id, 'is_available', v)));
     try {
-      await Api.call('PATCH', 'app/items/$id', body: {'is_available': v});
+      await _repo.setAvailable(id, v);
     } catch (_) {
       _fail(id, 'is_available', !v);
     } finally {
@@ -83,8 +87,7 @@ class ItemsCubit extends Cubit<ItemsState> {
     _toggling.add(id);
     emit(state.copyWith(items: _updated(state.items, id, 'is_active', v)));
     try {
-      await Api.call('PATCH', 'app/modifier-options/$id',
-          body: {'is_active': v});
+      await _repo.setOptionActive(id, v);
     } catch (_) {
       _fail(id, 'is_active', !v);
     } finally {
