@@ -23,7 +23,6 @@ import 'package:restaurant/features/blocked_phones/presentation/blocked_phones.d
 import 'package:restaurant/features/home/presentation/home.dart';
 import 'package:restaurant/features/hours/presentation/hours.dart';
 import 'package:restaurant/features/items/presentation/items.dart';
-import 'package:restaurant/features/order_sheet/presentation/order_sheet.dart';
 import 'package:restaurant/features/orders/presentation/orders.dart';
 import 'package:restaurant/features/settings/presentation/settings.dart';
 import 'package:restaurant/features/splash/presentation/splash_gate.dart';
