@@ -4,6 +4,7 @@ import '../core/api.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 import './blocked_cache.dart';
+import '../core/models/blocked_phone.dart';
 
 /// "Block number" / "Unblock" button shown under a customer's phone in order details.
 class BlockPhoneButton extends StatefulWidget {
@@ -26,11 +27,11 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
     _refresh();
   }
 
-  void _apply(List<Map<String, dynamic>>? items) {
+  void _apply(List<BlockedPhone>? items) {
     if (items == null) return;
     String? id;
     for (final e in items) {
-      if ('${e['phone']}' == widget.phone) id = '${e['id']}';
+      if (e.phone == widget.phone) id = e.id;
     }
     blockedId = id;
     loading = false;
@@ -63,7 +64,7 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
       final j = await Api.call('GET', 'app/blocked-phones')
           .timeout(const Duration(seconds: 90));
       BlockedCache.items = (j['items'] as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
+          .map((e) => BlockedPhone.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
     } catch (_) {
       // شبكة بطيئة أو مقطوعة: القيمة المحفوظة بتفضل زي ما هي، والصف بيفضل شغال عليها.
@@ -91,9 +92,8 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
       if (wasBlocked) {
         final id = blockedId;
         await Api.call('DELETE', 'app/blocked-phones/$id');
-        BlockedCache.items = BlockedCache.items
-            ?.where((e) => '${e['id']}' != id)
-            .toList();
+        BlockedCache.items =
+            BlockedCache.items?.where((e) => e.id != id).toList();
         if (mounted) setState(() => blockedId = null);
         if (mounted) say('unblocked_done');
       } else {
@@ -103,7 +103,7 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
         final id = item is Map ? '${item['id']}' : null;
         if (id != null) {
           BlockedCache.items = [
-            {'id': id, 'phone': widget.phone},
+            BlockedPhone(id: id, phone: widget.phone),
             ...?BlockedCache.items,
           ];
         } else {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/i18n.dart';
 import './blocked_cache.dart';
+import '../core/models/blocked_phone.dart';
 
 export './blocked_cache.dart';
 export './block_phone_button.dart';
@@ -14,7 +15,7 @@ class BlockedPhonesScreen extends StatefulWidget {
 }
 
 class _BlockedPhonesScreenState extends State<BlockedPhonesScreen> {
-  List<Map<String, dynamic>>? items;
+  List<BlockedPhone>? items;
 
   @override
   void initState() {
@@ -26,7 +27,7 @@ class _BlockedPhonesScreenState extends State<BlockedPhonesScreen> {
     try {
       final j = await Api.call('GET', 'app/blocked-phones');
       final list = (j['items'] as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
+          .map((e) => BlockedPhone.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
       BlockedCache.items = list;
       if (mounted) setState(() => items = list);
@@ -35,9 +36,9 @@ class _BlockedPhonesScreenState extends State<BlockedPhonesScreen> {
     }
   }
 
-  Future<void> unblock(Map<String, dynamic> it) async {
+  Future<void> unblock(BlockedPhone it) async {
     try {
-      await Api.call('DELETE', 'app/blocked-phones/${it['id']}');
+      await Api.call('DELETE', 'app/blocked-phones/${it.id}');
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(T.s('unblocked_done'))));
@@ -58,7 +59,7 @@ class _BlockedPhonesScreenState extends State<BlockedPhonesScreen> {
                   for (final it in items!)
                     ListTile(
                       leading: const Icon(Icons.block),
-                      title: Text('${it['phone']}'),
+                      title: Text(it.phone),
                       trailing: TextButton(
                           onPressed: () => unblock(it),
                           child: Text(T.s('unblock_phone'))),
