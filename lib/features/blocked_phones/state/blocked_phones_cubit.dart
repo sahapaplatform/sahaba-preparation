@@ -5,6 +5,10 @@ import '../../../core/di/locator.dart';
 import '../domain/blocked_phones_repo.dart';
 import '../domain/blocked_phone.dart';
 import '../domain/blocked_cache.dart';
+import '../../../core/network/api_error.dart';
+
+/// مفتاح «مفيش قيمة» فى copyWith عشان نقدر نرجّع failure لـnull.
+const Object _unsetFailure = Object();
 
 // ===================== blocked phones =====================
 // قائمة الأرقام المحظورة: تحميل، وفك الحظر. الكاش المشترك (BlockedCache)
@@ -16,6 +20,7 @@ class BlockedPhonesState extends Equatable {
     this.failed = false,
     this.messageKey,
     this.messageTick = 0,
+    this.failure,
   });
 
   /// null معناها «لسه بنحمّل».
@@ -29,21 +34,29 @@ class BlockedPhonesState extends Equatable {
   final String? messageKey;
   final int messageTick;
 
+  /// سبب آخر فشل تحميل: شبكة ولا سيرفر.
+  final ApiFailure? failure;
+
   BlockedPhonesState copyWith({
     List<BlockedPhone>? items,
     bool? failed,
     String? messageKey,
     int? messageTick,
+    Object? failure = _unsetFailure,
   }) =>
       BlockedPhonesState(
         items: items ?? this.items,
         failed: failed ?? this.failed,
         messageKey: messageKey ?? this.messageKey,
         messageTick: messageTick ?? this.messageTick,
+        failure: identical(failure, _unsetFailure)
+            ? this.failure
+            : failure as ApiFailure?,
       );
 
   @override
-  List<Object?> get props => [items, failed, messageKey, messageTick];
+  List<Object?> get props =>
+      [items, failed, messageKey, messageTick, failure];
 }
 
 class BlockedPhonesCubit extends Cubit<BlockedPhonesState> {
@@ -61,10 +74,10 @@ class BlockedPhonesCubit extends Cubit<BlockedPhonesState> {
       BlockedCache.items = list;
       if (isClosed) return;
       emit(state.copyWith(items: list, failed: false));
-    } catch (_) {
+    } catch (e) {
       if (isClosed) return;
       // مش «مفيش أرقام محظورة»: النداء فشل ومش عارفين القائمة أصلاً.
-      emit(state.copyWith(failed: true));
+      emit(state.copyWith(failed: true, failure: ApiFailure.from(e)));
     }
   }
 

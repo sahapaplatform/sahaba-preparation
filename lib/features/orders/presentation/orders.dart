@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/i18n.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/error_views.dart';
 import '../../../core/widgets/loading_view.dart';
 import '../state/orders_cubit.dart';
 import './order_card.dart';
@@ -47,15 +48,10 @@ class _OrdersView extends StatelessWidget {
         // The pill bar sits under the app bar as a body header so it can be a
         // scrollable row of colored pills instead of cramped text tabs.
         body: Column(children: [
-          if (state.offline)
-            Container(
-              width: double.infinity,
-              color: kAmberSoft,
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-              child: Text(T.s('offline_banner'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: AppText.fs12_5, color: kAmberInk)),
-            ),
+          // البانر للبيانات القديمة اللي لسه معروضة. لو الشاشة فاضية،
+          // شاشة الفشل تحت هي اللي بتقول الرسالة (مش الاتنين مع بعض).
+          if (state.failure != null && state.orders.isNotEmpty)
+            ErrorBanner(failure: state.failure!),
           if (state.planInfo?['cap_reached'] == true)
             Container(
               width: double.infinity,
@@ -78,11 +74,7 @@ class _OrdersView extends StatelessWidget {
       BuildContext context, OrdersState state, OrdersCubit cubit) {
     if (state.loading) return const LoadingView();
     if (state.failed) {
-      return Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(T.s('load_failed')),
-        TextButton(onPressed: cubit.load, child: Text(T.s('retry'))),
-      ]));
+      return LoadFailedView(onRetry: cubit.load, failure: state.failure);
     }
     // One page renders at a time with a quick fade. The old swipe view
     // composited two full pages every frame, which lagged hard on phone

@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/i18n.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_view.dart';
-import '../../../core/widgets/retry_button.dart';
+import '../../../core/widgets/error_views.dart';
 import '../state/blocked_phones_cubit.dart';
 
 export '../domain/blocked_cache.dart';
@@ -43,13 +43,11 @@ class _BlockedPhonesView extends StatelessWidget {
           // الفشل ليه شكله: قبل كده كان الـcatch بيرجّع قائمة فاضية فالشاشة
           // تقول «مفيش أرقام محظورة» وانت مش عارف إن النداء فشل.
           body: state.failed
-              ? Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(T.s('blocked_load_failed')),
-                  RetryButton(
-                      onPressed: () =>
-                          context.read<BlockedPhonesCubit>().retry()),
-                ]))
+              ? LoadFailedView(
+                  onRetry: () =>
+                      context.read<BlockedPhonesCubit>().retry(),
+                  failure: state.failure,
+                  message: T.s('blocked_load_failed'))
               : items == null
                   ? const LoadingView()
                   : items.isEmpty
