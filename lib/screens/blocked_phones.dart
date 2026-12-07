@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/i18n.dart';
+import './blocked_cache.dart';
 
 export './blocked_cache.dart';
 export './block_phone_button.dart';
