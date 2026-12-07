@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../api.dart';
 import '../i18n.dart';
+import '../theme.dart';
 
 /// آخر قائمة محظورين جاية من السيرفر. مشتركة بين كل شيتات الطلبات،
 /// عشان صف «حظر الرقم» يظهر فورًا بدل ما يستنى أول طلب شبكة بارد.
@@ -217,7 +218,7 @@ class _BlockPhoneButtonState extends State<BlockPhoneButton> {
           margin: const EdgeInsets.only(top: 6),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
+              color: kDangerTint,
               borderRadius: BorderRadius.circular(10)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(T.s('block_confirm')),

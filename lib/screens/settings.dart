@@ -120,7 +120,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     String amt(num v) => '${v.abs().toStringAsFixed(2)} ${T.s('egp')}';
     String dirLabel(num v) => v > 0 ? T.s('owe_sahaba') : v < 0 ? T.s('sahaba_owes') : T.s('settled');
-    Color dirColor(num v) => v > 0 ? const Color(0xFFDC2626) : v < 0 ? kBrand : kMuted;
+    Color dirColor(num v) => v > 0 ? kDanger : v < 0 ? kBrand : kMuted;
 
     return Card(
       child: Padding(
@@ -164,7 +164,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Flexible(child: Text(r.key, style: const TextStyle(fontSize: 13, color: kMuted))),
                 // Store owner's point of view: the ledger is Sahaba's (positive = restaurant owes), so flip the sign here.
                 Text('${r.value < 0 ? '+' : '-'}${amt(r.value)}',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: r.value < 0 ? kBrand : const Color(0xFFDC2626))),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: r.value < 0 ? kBrand : kDanger)),
               ]),
             ),
           const Divider(height: 22),
@@ -189,8 +189,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final left = (cur['days_left'] as num?) ?? 0;
     final dur = ((cur['duration_days'] as num?) ?? 30).clamp(1, 100000);
     final warn = (dur * 0.15).ceil().clamp(2, 14);
-    if (status == 'expired' || left <= 0) return const Color(0xFFDC2626);
-    if (left <= warn) return const Color(0xFFD97706);
+    if (status == 'expired' || left <= 0) return kDanger;
+    if (left <= warn) return kWarn;
     return kBrand;
   }
 
@@ -312,9 +312,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const Divider(height: 1, indent: 14, endIndent: 14),
             ListTile(
-              leading: const Icon(Icons.logout, color: Color(0xFFDC2626)),
+              leading: const Icon(Icons.logout, color: kDanger),
               title: Text(T.s('logout'),
-                  style: const TextStyle(color: Color(0xFFDC2626))),
+                  style: const TextStyle(color: kDanger)),
               onTap: () async {
                 // Confirm first: an accidental tap must never log out.
                 final sure = await showDialog<bool>(
@@ -328,7 +328,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           child: Text(T.s('back'))),
                       FilledButton(
                           style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFFDC2626)),
+                              backgroundColor: kDanger),
                           onPressed: () => Navigator.pop(ctx, true),
                           child: Text(T.s('logout'))),
                     ],
