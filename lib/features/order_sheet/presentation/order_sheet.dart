@@ -9,6 +9,7 @@ import 'order_sheet_customer.dart';
 import 'order_sheet_delivery.dart';
 import 'order_sheet_header.dart';
 import 'order_sheet_items.dart';
+import 'pickup_verify_dialog.dart';
 
 // ===================== شيت تفاصيل الطلب =====================
 // الشيت نفسه بيجمّع الأجزاء: الرأس، بيانات العميل، التوصيل، الأصناف، الدفع،
@@ -16,7 +17,8 @@ import 'order_sheet_items.dart';
 
 class OrderSheet extends StatelessWidget {
   final dynamic o;
-  final Future<void> Function(String id, String action, {String? reason}) onAct;
+  final Future<void> Function(String id, String action,
+      {String? reason, String? pickupCode}) onAct;
   final Future<void> Function({bool quiet}) onChanged;
   const OrderSheet(
       {super.key, required this.o, required this.onAct, required this.onChanged});
@@ -32,7 +34,8 @@ class OrderSheet extends StatelessWidget {
 
 class _OrderSheetView extends StatefulWidget {
   final dynamic o;
-  final Future<void> Function(String id, String action, {String? reason}) onAct;
+  final Future<void> Function(String id, String action,
+      {String? reason, String? pickupCode}) onAct;
   final Future<void> Function({bool quiet}) onChanged;
   const _OrderSheetView(
       {required this.o, required this.onAct, required this.onChanged});
@@ -62,6 +65,16 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
             .showSnackBar(SnackBar(content: Text(T.errOf(e))));
       }
     }
+  }
+
+  // طلب استلام: الكود بيتكتب الأول، والشيت بيقفل بعد ما السيرفر يقبل التسليم.
+  Future<void> _pickupDeliver() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) =>
+          PickupVerifyDialog(orderId: widget.o['id'], onAct: widget.onAct),
+    );
+    if (ok == true && mounted) Navigator.of(context).pop();
   }
 
   Future<void> _confirmCancel() async {
@@ -109,6 +122,7 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
               cancelling: sheet.cancelling,
               reason: _reason,
               onNext: (action) => doAct(action),
+              onPickupDeliver: _pickupDeliver,
               onConfirmCancel: _confirmCancel,
               onStartCancel: cancelFlow,
               onCancelBack: () => context.read<OrderSheetCubit>().cancelBack(),

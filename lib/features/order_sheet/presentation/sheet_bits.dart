@@ -57,11 +57,21 @@ Widget sheetTotalRow(String label, String value, {bool strong = false}) =>
       ]),
     );
 
+/// رقم من أى حاجة جاية من السيرفر (رقم أو نص).
+num _numOf(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
+
 /// سطور الأصناف، وبين كل صنف واللى بعده خط فاصل.
 List<Widget> sheetItemTiles(List<dynamic> items) {
   final tiles = <Widget>[];
   for (var i = 0; i < items.length; i++) {
     final it = items[i];
+    // الكمية لو جاية ناقصة تبقى ١، والسعر لو مفيش إجمالى بيتحسب من سعر الصنف.
+    final qty = it['quantity'] == null ? 1 : _numOf(it['quantity']);
+    final unitPrice = it['price'] ?? it['unit_price'];
+    final lineTotal = it['total_price'] != null
+        ? _numOf(it['total_price'])
+        : _numOf(unitPrice) * qty;
+    final qtyText = qty == qty.roundToDouble() ? '${qty.toInt()}' : '$qty';
     tiles.add(Padding(
       padding: const EdgeInsets.symmetric(vertical: 9),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -71,7 +81,7 @@ List<Widget> sheetItemTiles(List<dynamic> items) {
             decoration: BoxDecoration(
                 color: kBrandSoft,
                 borderRadius: BorderRadius.circular(AppSizes.r8)),
-            child: Text('${it['quantity']}×',
+            child: Text('$qtyText×',
                 style: const TextStyle(
                     fontSize: AppText.fs13,
                     fontWeight: FontWeight.w800,
@@ -87,7 +97,7 @@ List<Widget> sheetItemTiles(List<dynamic> items) {
                       height: 1.35,
                       color: kInk))),
           const SizedBox(width: AppSpacing.s8),
-          Text(money(it['total_price']),
+          Text(money(lineTotal),
               style: const TextStyle(
                   fontSize: AppText.fs14,
                   fontWeight: FontWeight.w700,
@@ -101,7 +111,10 @@ List<Widget> sheetItemTiles(List<dynamic> items) {
                   child: Text('+ ${m['name']}',
                       style: const TextStyle(
                           fontSize: AppText.fs13, color: kMuted))),
-              Text(money(m['total_price']),
+              Text(
+                  money(m['total_price'] != null
+                      ? _numOf(m['total_price'])
+                      : _numOf(m['price'])),
                   style:
                       const TextStyle(fontSize: AppText.fs13, color: kMuted)),
             ]),

@@ -62,8 +62,8 @@ Map<String, dynamic> _order(String id, int n, String status, String name,
       'customer_name': name,
       'customer_phone': '01055512345',
       'items': [
-        {'name': 'كشري كبير', 'qty': 2, 'price': '45'},
-        {'name': 'بيبسي', 'qty': 1, 'price': '12'},
+        {'name': 'كشري كبير', 'quantity': 2, 'price': '45', 'total_price': '90'},
+        {'name': 'بيبسي', 'quantity': 1, 'price': '12', 'total_price': '12'},
       ],
       'subtotal': '102',
       'service_fee': '3',
@@ -162,7 +162,8 @@ class FakeOrdersRepo implements OrdersRepo {
   Future<void> collectCash(String id) async {}
 
   @override
-  Future<void> setStatus(String id, String status, {String? reason}) async {}
+  Future<void> setStatus(String id, String status,
+      {String? reason, String? pickupCode}) async {}
 
   @override
   String? get token => null;
@@ -361,7 +362,7 @@ void main() {
         Scaffold(
           body: OrderSheet(
               o: _orders.first,
-              onAct: (id, a, {reason}) async {},
+              onAct: (id, a, {reason, pickupCode}) async {},
               onChanged: ({bool quiet = false}) async {}),
         ),
         'order_sheet');

@@ -9,7 +9,8 @@ import './orders.dart';
 
 class OrderCard extends StatelessWidget {
   final dynamic o;
-  final Future<void> Function(String id, String action, {String? reason}) onAct;
+  final Future<void> Function(String id, String action,
+      {String? reason, String? pickupCode}) onAct;
   final Future<void> Function({bool quiet}) onChanged;
   const OrderCard(
       {super.key, required this.o, required this.onAct, required this.onChanged});
