@@ -7,10 +7,58 @@ import 'package:flutter/material.dart';
 // navigator key.)
 final langNotifier = ValueNotifier<String>('ar');
 
+// نصوص بتتعرض بلغتها الأصلية أو ثابتة (مش بتتبع T.s)
+const kLangNameAr = 'العربية';
+const kLangNameEn = 'English';
+const kListSep = '، ';
+const kEgpSuffix = 'ج';
+const kDaysAr = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const kDaysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+// نصوص الإشعارات والتحديث (عربى زى ما كانت، مش بتتبع T.s)
+const kPushNewOrders = 'طلبات جديدة';
+const kPushNewOrdersDesc = 'إشعار بصوت عالي عند وصول طلب جديد';
+const kPushOrderTitle = 'طلب جديد';
+const kPushOrderBody = 'وصلك طلب جديد';
+const kPushPermOff = 'إذن الإشعارات مش متفعل على النظام';
+const kPushConnected = 'الإشعارات متصلة وشغالة';
+const kPushNotConfigured = 'خدمة الإشعارات مش متظبطة';
+const kPushConnectedService = 'متصل بخدمة الإشعارات';
+const kPushLabelState = 'الحالة';
+const kPushLabelProject = 'المشروع';
+const kPushLabelApp = 'التطبيق';
+const kPushLabelKey = 'المفتاح';
+const kPushLabelDetails = 'التفاصيل';
+const kPushKeyPrefix = '\u200E...';
+const kPushFcmError = 'تعذر الاتصال بخدمة الإشعارات، هنحاول تاني';
+const kPushWebVersion = 'نسخة المتصفح — الطلبات بتتحدث تلقائيًا';
+const kPushWebStatus = 'نسخة المتصفح';
+const kPushWebDetails = 'الطلبات بتتحدث تلقائيًا، والإنذار بيرن وهي الصفحة مفتوحة';
+
+String pushAttemptNoReg(int i, int n) => 'محاولة ${i + 1}/$n: لسه مفيش تسجيل للإشعارات';
+String pushAttemptFailed(int i, int n, String err) => 'محاولة ${i + 1}/$n فشلت: $err';
+String pushTokenSaved(String at) => 'تمام: التوكن اتسجل $at';
+String pushRegFailed(String err) => 'فشل التسجيل: $err';
+
+// نصوص شاشة التحديث
+const kUpdAvailable = 'تحديث جديد متاح';
+const kUpdRequired = 'لازم تحدّث التطبيق عشان يكمل شغل.';
+const kUpdOptional = 'فيه نسخة أحدث من التطبيق.';
+const kUpdLater = 'لاحقاً';
+const kUpdNow = 'تحديث الآن';
+const kUpdUpToDate = 'التطبيق محدث لآخر نسخة ✓';
+const kUpdCheckFailed = 'معرفناش نتحقق من التحديث. تأكد من النت وحاول تاني.';
+const kUpdTitle = 'تحديث التطبيق';
+const kUpdOk = 'تمام';
+
+String updNotes(String notes) => notes.isEmpty ? '' : '\n$notes';
+
 class T {
   static String lang = 'ar';
   static const _m = {
     'ar': {
+      'err_generic_pull': 'حصلت مشكلة بسيطة، اسحب الشاشة للتحديث',
+      'activate_wrong_app': 'الكود ده بتاع تطبيق المتجر — استخدم كود الاستقبال.',
       'app_name': 'استقبال طلبات المتجر',
       'activate_title': 'تفعيل التطبيق',
       'activate_hint': 'اكتب كود المتجر',
@@ -154,6 +202,8 @@ class T {
       'checking': 'بنتأكد…',
     },
     'en': {
+      'err_generic_pull': 'Something went wrong, pull to refresh',
+      'activate_wrong_app': 'This code is for the merchant app — use the reception code.',
       'app_name': 'Store Order Reception',
       'activate_title': 'Activate app',
       'activate_hint': 'Enter store code',

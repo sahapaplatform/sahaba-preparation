@@ -212,7 +212,7 @@ class _OrderSheetState extends State<OrderSheet> {
       o['building_number'],
       o['floor_number'],
       o['apartment_number']
-    ].where((x) => x != null && '$x'.isNotEmpty).map((x) => '$x').join('، ');
+    ].where((x) => x != null && '$x'.isNotEmpty).map((x) => '$x').join(kListSep);
     final customerNotes = '${o['customer_notes'] ?? ''}';
     var cancelReason = status == 'cancelled' ? '${o['cancellation_reason'] ?? ''}'.trim() : '';
     final pickupCode = '${o['pickup_code'] ?? ''}';
