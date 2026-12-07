@@ -114,7 +114,7 @@ List<Widget> nativeSettingsTiles(BuildContext context, void Function() refresh) 
                               'android.settings.APP_NOTIFICATION_SETTINGS',
                           arguments: {
                             'android.provider.extra.APP_PACKAGE':
-                                'app.menue.restaurant'
+                                'app.sahaba.preparation'
                           },
                         ).launch();
                       },
@@ -152,7 +152,7 @@ List<Widget> nativeSettingsTiles(BuildContext context, void Function() refresh) 
         onTap: () async {
           const intent = AndroidIntent(
             action: 'android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
-            data: 'package:app.menue.restaurant',
+            data: 'package:app.sahaba.preparation',
           );
           await intent.launch();
         },

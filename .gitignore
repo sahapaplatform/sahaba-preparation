@@ -51,5 +51,5 @@ android/keystore.properties
 keystore/
 
 android/keystore.properties
-android/app/menue-release.keystore
+android/app/sahaba-release.keystore
 .firebase/

@@ -54,7 +54,7 @@ Future<void> main() async {
     } catch (_) {}
   }
   // First frame must not wait on Firebase/network: push setup runs behind.
-  runApp(MenueApp(
+  runApp(SahabaApp(
       activated: Api.token != null,
       restaurantName: rname,
       cachedOrders: cachedOrders));
@@ -72,11 +72,11 @@ Future<void> main() async {
   }());
 }
 
-class MenueApp extends StatelessWidget {
+class SahabaApp extends StatelessWidget {
   final bool activated;
   final String? restaurantName;
   final List<dynamic>? cachedOrders;
-  const MenueApp(
+  const SahabaApp(
       {super.key,
       required this.activated,
       this.restaurantName,
