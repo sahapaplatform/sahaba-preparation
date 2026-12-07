@@ -22,12 +22,12 @@ jobs:
           cache: true
       - name: Decode keystore
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/menue-release.keystore
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/sahaba-release.keystore
           cat > android/keystore.properties <<PROPS
           storePassword=${{ secrets.KEYSTORE_PASSWORD }}
           keyPassword=${{ secrets.KEYSTORE_PASSWORD }}
           keyAlias=menue
-          storeFile=menue-release.keystore
+          storeFile=sahaba-release.keystore
           PROPS
       - name: Lower Gradle memory (shared runners)
         run: |
