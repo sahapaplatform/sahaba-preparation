@@ -1,40 +1,6 @@
 import 'package:flutter/material.dart';
 
-// Sahaba green identity (sampled from the logo). Change the brand color here only.
-
-const kBrand = Color(0xFF0F6944);
-const kBrandSoft = Color(0x1A0F6944);
-const kBrandTint = Color(0xFFEFF6F1); // card/section fill on the brand side
-const kInk = Color(0xFF1A2B22); // near-black with a green cast
-const kMuted = Color(0xFF6B7A71);
-const kLine = Color(0xFFE4EAE6); // hairline borders
-const kBg = Color(0xFFF4F7F5); // app background
-
-// Order status colors (used by the orders tab and the order sheet pill).
-Color statusColor(String s) => switch (s) {
-      'new' => const Color(0xFFD97706),
-      'confirmed' => const Color(0xFF2563EB),
-      'preparing' => const Color(0xFF7C3AED),
-      'ready' => kBrand,
-      'out_for_delivery' => const Color(0xFF0E7490),
-      'delivered' => const Color(0xFF4B5563),
-      'cancelled' => const Color(0xFFDC2626),
-      _ => kMuted,
-    };
-
-// One place for the small colored pill used for statuses.
-Widget statusPill(String label, Color color, {double fontSize = 12}) =>
-    Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
-      ),
-      child: Text(label,
-          style: TextStyle(
-              fontSize: fontSize, fontWeight: FontWeight.w700, color: color)),
-    );
+import './app_colors.dart';
 
 ThemeData buildAppTheme() {
   final scheme = ColorScheme.fromSeed(
@@ -162,20 +128,5 @@ ThemeData buildAppTheme() {
       hourMinuteTextColor: kBrand,
       dayPeriodColor: kBrand.withValues(alpha: 0.12),
     ),
-  );
-}
-
-// Shared branded app bar: سحابة logo next to the screen title.
-PreferredSizeWidget brandedAppBar(String title, {PreferredSizeWidget? bottom}) {
-  return AppBar(
-    title: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Image.asset('assets/logo.png', height: 30),
-        const SizedBox(width: 10),
-        Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
-      ],
-    ),
-    bottom: bottom,
   );
 }

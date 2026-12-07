@@ -3,16 +3,15 @@ import 'dart:typed_data';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'api.dart';
+import './api.dart';
+import './i18n.dart';
 
 // ===================== push =====================
 
 final flutterLocalNotifications = FlutterLocalNotificationsPlugin();
-final navKey = GlobalKey<NavigatorState>();
 final orderEvents = StreamController<void>.broadcast();
 
 // Orders the alarm is currently ringing for (foreground isolate). The alarm
@@ -33,8 +32,8 @@ int notifIdFor(String? orderId) {
 
 const ordersChannel = AndroidNotificationChannel(
   'orders_alarm',
-  'طلبات جديدة',
-  description: 'إشعار بصوت عالي عند وصول طلب جديد',
+  kPushNewOrders,
+  description: kPushNewOrdersDesc,
   importance: Importance.max,
   playSound: true,
   sound: RawResourceAndroidNotificationSound('order_alarm'),
@@ -60,7 +59,7 @@ NotificationDetails orderAlarmDetails() => NotificationDetails(
         category: AndroidNotificationCategory.alarm,
         visibility: NotificationVisibility.public,
         audioAttributesUsage: AudioAttributesUsage.alarm,
-        ticker: 'طلب جديد',
+        ticker: kPushOrderTitle,
         // FLAG_INSISTENT: the alarm sound loops until the notification is
         // opened or cancelled. This is what rings when the app is killed.
         additionalFlags: Int32List.fromList([4]),
@@ -115,8 +114,8 @@ Future<void> fcmBackgroundHandler(RemoteMessage message) async {
       android: AndroidInitializationSettings('@mipmap/ic_launcher')));
   await plugin.show(
     notifIdFor(oid),
-    d['title'] ?? 'طلب جديد',
-    d['body'] ?? 'وصلك طلب جديد',
+    d['title'] ?? kPushOrderTitle,
+    d['body'] ?? kPushOrderBody,
     orderAlarmDetails(),
     payload: oid ?? '',
   );
@@ -152,7 +151,7 @@ Future<void> setupPush() async {
   // taps the notification step in the setup guide or in Settings.
   final settings = await fm.getNotificationSettings();
   if (settings.authorizationStatus == AuthorizationStatus.denied) {
-    await setPushStatus('إذن الإشعارات مش متفعل على النظام');
+    await setPushStatus(kPushPermOff);
   }
   FirebaseMessaging.onMessage.listen((m) async {
     orderEvents.add(null);
@@ -161,7 +160,7 @@ Future<void> setupPush() async {
     final d = m.data;
     final oid = d['order_id'] as String?;
     if (oid != null && oid.isNotEmpty) ringingOrders.add(oid);
-    await ringOrderAlarm(d['title'] ?? 'طلب جديد', d['body'] ?? 'وصلك طلب جديد',
+    await ringOrderAlarm(d['title'] ?? kPushOrderTitle, d['body'] ?? kPushOrderBody,
         id: notifIdFor(oid), payload: oid ?? '');
   });
   FirebaseMessaging.onMessageOpenedApp.listen((m) => orderEvents.add(null));
@@ -179,9 +178,9 @@ Future<void> setPushStatus(String s) async {
 String fcmConfigLine() {
   try {
     Firebase.app();
-    return 'الإشعارات متصلة وشغالة';
+    return kPushConnected;
   } catch (e) {
-    return 'خدمة الإشعارات مش متظبطة';
+    return kPushNotConfigured;
   }
 }
 
@@ -193,20 +192,20 @@ List<List<String>> fcmDiagRows() {
     final k = o.apiKey;
     final tail = k.length > 6 ? k.substring(k.length - 6) : k;
     return [
-      ['الحالة', 'متصل بخدمة الإشعارات'],
-      ['المشروع', o.projectId],
-      ['التطبيق', o.appId.split(':').last],
-      ['المفتاح', '\u200E...$tail'],
+      [kPushLabelState, kPushConnectedService],
+      [kPushLabelProject, o.projectId],
+      [kPushLabelApp, o.appId.split(':').last],
+      [kPushLabelKey, '$kPushKeyPrefix$tail'],
     ];
   } catch (e) {
     return [
-      ['الحالة', 'خدمة الإشعارات مش متظبطة'],
+      [kPushLabelState, kPushNotConfigured],
     ];
   }
 }
 
 // Settings shows this line, so it is always a plain Arabic sentence.
-String fcmErrorText(Object e) => 'تعذر الاتصال بخدمة الإشعارات، هنحاول تاني';
+String fcmErrorText(Object e) => kPushFcmError;
 
 bool _tokenRefreshHooked = false;
 
@@ -231,13 +230,13 @@ Future<void> registerPushToken({bool manual = false}) async {
       if (t == null) {
         last = 'null';
         await setPushStatus(
-            'محاولة ${i + 1}/${waits.length}: لسه مفيش تسجيل للإشعارات');
+            pushAttemptNoReg(i, waits.length));
         continue;
       }
       await Api.call('POST', 'app/push-token',
           body: {'fcm_token': t, 'platform': 'android'});
       await setPushStatus(
-          'تمام: التوكن اتسجل ${DateTime.now().toString().substring(0, 16)}');
+          pushTokenSaved(DateTime.now().toString().substring(0, 16)));
       if (!_tokenRefreshHooked) {
         _tokenRefreshHooked = true;
         FirebaseMessaging.instance.onTokenRefresh.listen((t) {
@@ -249,10 +248,10 @@ Future<void> registerPushToken({bool manual = false}) async {
     } catch (e) {
       last = e;
       await setPushStatus(
-          'محاولة ${i + 1}/${waits.length} فشلت: ${fcmErrorText(e)}');
+          pushAttemptFailed(i, waits.length, fcmErrorText(e)));
     }
   }
-  await setPushStatus('فشل التسجيل: ${fcmErrorText(last ?? '')}');
+  await setPushStatus(pushRegFailed(fcmErrorText(last ?? '')));
 }
 
 

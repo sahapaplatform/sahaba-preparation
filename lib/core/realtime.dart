@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
-import 'secure_store.dart';
+import './secure_store.dart';
 
 /// Doorbell over Supabase Realtime: a change arrives, the screen reloads through the normal
 /// API. Best effort only — if the session, the socket or the join fails, the app keeps working

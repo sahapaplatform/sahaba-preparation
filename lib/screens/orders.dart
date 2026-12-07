@@ -1,34 +1,20 @@
 import 'dart:async';
-import '../secure_store.dart';
 import 'dart:convert';
-
-import 'package:flutter/foundation.dart' show kIsWeb;
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' as intl;
 
-import '../api.dart';
-import '../i18n.dart';
-import '../push.dart';
-import '../realtime.dart';
-import '../theme.dart';
-import 'blocked_phones.dart';
+import '../core/api.dart';
+import '../core/i18n.dart';
+import '../core/push.dart';
+import '../core/realtime.dart';
+import '../core/secure_store.dart';
+import '../core/theme.dart';
+import './order_card.dart';
 
-part 'order_card.dart';
+export './order_card.dart';
+export './order_sheet.dart';
 
 // ===================== orders =====================
-
-const statusKeys = [
-  'new',
-  'confirmed',
-  'preparing',
-  'ready',
-  'out_for_delivery',
-  'delivered',
-  'cancelled'
-];
-
-String stLabel(String s) => T.s('st_$s');
 
 class OrdersScreen extends StatefulWidget {
   final List<dynamic>? cachedOrders;
@@ -219,22 +205,22 @@ class OrdersScreenState extends State<OrdersScreen>
         if (offline)
           Container(
             width: double.infinity,
-            color: const Color(0xFFFFF3E0),
+            color: kAmberSoft,
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
             child: Text(T.s('offline_banner'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF8A5A00))),
+                style: const TextStyle(fontSize: 12.5, color: kAmberInk)),
           ),
         if (planInfo?['cap_reached'] == true)
           Container(
             width: double.infinity,
-            color: const Color(0xFFFDECEC),
+            color: kDangerSoft,
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
             child: Text(
                 T.s('cap_banner')
                     .replaceAll('{n}', '${planInfo!['monthly_order_cap'] ?? ''}'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF9B1C1C))),
+                style: const TextStyle(fontSize: 12.5, color: kDangerInk)),
           ),
         _pillBar(),
         Expanded(child: _ordersBody()),
@@ -376,19 +362,5 @@ class OrdersScreenState extends State<OrdersScreen>
     }
     seenNew.retainAll(newIds);
   }
-}
-
-String money(dynamic v) {
-  final d = (v is num) ? v.toDouble() : double.tryParse('$v') ?? 0;
-  return d == d.roundToDouble()
-      ? '${d.toStringAsFixed(0)} ج'
-      : '${d.toStringAsFixed(2)} ج';
-}
-
-String fmtTime(String? iso) {
-  if (iso == null) return '';
-  final dt = DateTime.tryParse(iso)?.toLocal();
-  if (dt == null) return '';
-  return intl.DateFormat('yyyy-MM-dd HH:mm').format(dt);
 }
 

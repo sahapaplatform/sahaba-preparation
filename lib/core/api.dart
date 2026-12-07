@@ -1,15 +1,15 @@
-import 'dart:async';
 import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 
-import 'secure_store.dart';
+import './api_error.dart';
+import './i18n.dart';
+import './nav_key.dart';
+import './secure_store.dart';
+import '../screens/activate.dart';
 
-import 'i18n.dart';
-import 'push.dart';
-import 'screens/activate.dart';
+export './api_error.dart';
 
 // ===================== API =====================
 
@@ -151,9 +151,3 @@ class Api {
   }
 }
 
-class ApiError implements Exception {
-  final String code;
-  ApiError(this.code);
-  @override
-  String toString() => code;
-}

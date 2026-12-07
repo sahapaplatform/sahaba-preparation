@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../api.dart';
-import '../i18n.dart';
-import '../theme.dart';
+import '../core/api.dart';
+import '../core/i18n.dart';
+import '../core/theme.dart';
 
 // ===================== hours =====================
 
@@ -13,16 +13,6 @@ class HoursScreen extends StatefulWidget {
 }
 
 class _HoursScreenState extends State<HoursScreen> {
-  static const daysAr = [
-    'الأحد',
-    'الاثنين',
-    'الثلاثاء',
-    'الأربعاء',
-    'الخميس',
-    'الجمعة',
-    'السبت'
-  ];
-  static const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   // Defaults mean the screen can never index an empty list after a failed
   // load (used to crash with RangeError offline).
   List<Map<String, dynamic>> hours = List.generate(
@@ -134,7 +124,7 @@ class _HoursScreenState extends State<HoursScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final days = T.lang == 'ar' ? daysAr : daysEn;
+    final days = T.lang == 'ar' ? kDaysAr : kDaysEn;
     return Scaffold(
       appBar: brandedAppBar(T.s('hours')),
       body: loading

@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../api.dart';
-import '../secure_store.dart';
-import '../i18n.dart';
-import '../push.dart';
-import 'home.dart';
+import '../core/api.dart';
+import '../core/secure_store.dart';
+import '../core/i18n.dart';
+import '../core/push.dart';
+import './home.dart';
 
 // ===================== activation =====================
 
@@ -48,7 +48,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
           error = e.code == 'INVALID_CODE'
               ? T.s('activate_bad')
               : e.code == 'WRONG_APP_CODE'
-                  ? 'الكود ده بتاع تطبيق المتجر — استخدم كود الاستقبال.'
+                  ? T.s('activate_wrong_app')
                   : T.errOf(e));
     } catch (e) {
       setState(() => error = T.errOf(e));

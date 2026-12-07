@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:html' as html;
 
-import 'package:flutter/material.dart';
+import './i18n.dart';
 
 // ===================== push (web) =====================
 // Web reality: no FCM/service-worker push here — orders refresh by polling
@@ -11,7 +11,6 @@ import 'package:flutter/material.dart';
 // the alarm loops loudly; when hidden, a browser notification pops too. A
 // locked phone or a closed browser cannot ring — that stays the APK's job.
 
-final navKey = GlobalKey<NavigatorState>();
 final orderEvents = StreamController<void>.broadcast();
 final ringingOrders = <String>{};
 
@@ -64,11 +63,11 @@ Future<void> requestNotifPerm() async {
   }
 }
 
-String fcmConfigLine() => 'نسخة المتصفح — الطلبات بتتحدث تلقائيًا';
+String fcmConfigLine() => kPushWebVersion;
 
 List<List<String>> fcmDiagRows() => [
-      ['الحالة', 'نسخة المتصفح'],
-      ['التفاصيل', 'الطلبات بتتحدث تلقائيًا، والإنذار بيرن وهي الصفحة مفتوحة'],
+      [kPushLabelState, kPushWebStatus],
+      [kPushLabelDetails, kPushWebDetails],
     ];
 
 Future<void> registerPushToken({bool manual = false}) async {}
