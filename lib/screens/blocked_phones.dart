@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/i18n.dart';
 
+export './blocked_cache.dart';
+export './block_phone_button.dart';
+
 class BlockedPhonesScreen extends StatefulWidget {
   const BlockedPhonesScreen({super.key});
   @override
@@ -24,7 +27,7 @@ class _BlockedPhonesScreenState extends State<BlockedPhonesScreen> {
       final list = (j['items'] as List)
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList();
-      _BlockedCache.items = list;
+      BlockedCache.items = list;
       if (mounted) setState(() => items = list);
     } catch (_) {
       if (mounted) setState(() => items = []);
@@ -64,5 +67,3 @@ class _BlockedPhonesScreenState extends State<BlockedPhonesScreen> {
   }
 }
 
-export './blocked_cache.dart';
-export './block_phone_button.dart';
