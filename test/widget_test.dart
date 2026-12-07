@@ -3,10 +3,50 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:restaurant/core/constants/i18n.dart' as app;
+import 'package:restaurant/core/di/locator.dart';
+import 'package:restaurant/features/blocked_phones/domain/blocked_cache.dart';
+import 'package:restaurant/features/blocked_phones/domain/blocked_phone.dart';
+import 'package:restaurant/features/blocked_phones/domain/blocked_phones_repo.dart';
 import 'package:restaurant/core/network/api.dart' as app_api;
 import 'package:restaurant/core/services/push.dart' as app_push;
 import 'package:restaurant/main.dart' as app;
 import 'package:restaurant/features/orders/presentation/orders.dart' as app_orders;
+
+/// قائمة محظورين معروفة وفاضية: الرقم مش محظور.
+class _NoBlocked implements BlockedPhonesRepo {
+  @override
+  Future<List<BlockedPhone>> list() async => [];
+
+  @override
+  Future<void> remove(String id) async {}
+
+  @override
+  Future<String?> add(String phone) async => 'x';
+}
+
+/// القائمة بتفشل: الحالة مش معروفة.
+class _BlockedDown implements BlockedPhonesRepo {
+  @override
+  Future<List<BlockedPhone>> list() async => throw Exception('down');
+
+  @override
+  Future<void> remove(String id) async {}
+
+  @override
+  Future<String?> add(String phone) async => 'x';
+}
+
+/// fake للقائمة المحظورة + تصفير الكاش المشترك قبل التست.
+void _useBlockedRepo(BlockedPhonesRepo repo) {
+  setupLocator();
+  if (getIt.isRegistered<BlockedPhonesRepo>()) {
+    getIt.unregister<BlockedPhonesRepo>();
+  }
+  getIt.registerSingleton<BlockedPhonesRepo>(repo);
+  BlockedCache.items = null;
+  BlockedCache.inflight = null;
+  BlockedCache.tried = false;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -36,6 +76,7 @@ void main() {
       'open_settings','alarm_test','alarm_test_sub','alarm_test_title','alarm_test_body',
       'setup_alerts_title','setup_alerts_body','setup_now','later',
       'block_phone','unblock_phone','block_confirm','blocked_done','unblocked_done','blocked_list','blocked_empty',
+      'blocked_load_failed','block_state_unknown','sub_load_failed','bill_load_failed',
     ];
     for (final lang in ['ar', 'en']) {
       app.T.lang = lang;
@@ -107,6 +148,8 @@ void main() {
   });
 
   testWidgets('order details show the block-number button for a valid phone', (tester) async {
+    // قائمة معروفة وفاضية: الرقم مش محظور، فالزرار يظهر.
+    _useBlockedRepo(_NoBlocked());
     final o = {
       'id': 'x', 'order_number': 7, 'status': 'new', 'order_type': 'pickup',
       'payment_method': 'cash', 'payment_status': 'unpaid', 'customer_name': 'اختبار',
@@ -122,5 +165,27 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text(app.T.s('block_phone')), findsOneWidget);
+  });
+
+  testWidgets('order details say "cannot tell" when the blocked list fails',
+      (tester) async {
+    _useBlockedRepo(_BlockedDown());
+    final o = {
+      'id': 'x', 'order_number': 7, 'status': 'new', 'order_type': 'pickup',
+      'payment_method': 'cash', 'payment_status': 'unpaid', 'customer_name': 'اختبار',
+      'customer_phone': '01055512345', 'items': [], 'subtotal': '10', 'service_fee': '1',
+      'total': '11', 'created_at': DateTime.now().toIso8601String(),
+    };
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: app_orders.OrderSheet(
+            o: o, onAct: (id, a, {reason}) async {}, onChanged: ({bool quiet = false}) async {}),
+      ),
+    ));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    // مش عارفين الحالة: مفيش قرار (حظر/مسموح) على شك.
+    expect(find.text(app.T.s('block_state_unknown')), findsOneWidget);
+    expect(find.text(app.T.s('block_phone')), findsNothing);
   });
 }

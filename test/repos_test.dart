@@ -13,6 +13,8 @@ import 'package:restaurant/features/items/domain/items_repo.dart';
 import 'package:restaurant/features/orders/domain/orders_repo.dart';
 import 'package:restaurant/features/settings/domain/settings_repo.dart';
 import 'package:restaurant/features/blocked_phones/state/blocked_phones_cubit.dart';
+import 'package:restaurant/features/blocked_phones/state/block_phone_cubit.dart';
+import 'package:restaurant/features/blocked_phones/domain/blocked_cache.dart';
 import 'package:restaurant/features/hours/state/hours_cubit.dart';
 import 'package:restaurant/features/items/state/items_cubit.dart';
 import 'package:restaurant/features/settings/state/settings_cubit.dart';
@@ -330,6 +332,32 @@ void main() {
     await pumpEventQueue();
     expect(c.state.failed, isFalse);
     expect(c.state.items, isNotEmpty);
+    await c.close();
+  });
+
+  test('صف حظر الرقم: لو القائمة فشلت بيقول «مش عارف» مش «مسموح»', () async {
+    BlockedCache.items = null;
+    BlockedCache.inflight = null;
+    BlockedCache.tried = false;
+    final c = BlockPhoneCubit(
+        phone: '0100', repo: FailingBlockedRepo(ApiError('SERVER')));
+    await pumpEventQueue();
+    expect(c.state.unknown, isTrue);
+    expect(c.state.blockedId, isNull);
+    await c.close();
+  });
+
+  test('صف حظر الرقم: «حاول تاني» بيرجع يحدد الحالة', () async {
+    BlockedCache.items = null;
+    BlockedCache.inflight = null;
+    BlockedCache.tried = false;
+    final c = BlockPhoneCubit(phone: '0100', repo: FlakyBlockedRepo());
+    await pumpEventQueue();
+    expect(c.state.unknown, isTrue);
+    await c.retry();
+    await pumpEventQueue();
+    expect(c.state.unknown, isFalse);
+    expect(c.state.blockedId, 'b1');
     await c.close();
   });
 }

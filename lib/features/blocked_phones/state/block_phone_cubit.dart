@@ -19,6 +19,7 @@ class BlockPhoneState extends Equatable {
     this.ask = false,
     this.busy = false,
     this.loading = false,
+    this.unknown = false,
     this.messageKey,
     this.messageTick = 0,
   });
@@ -32,6 +33,10 @@ class BlockPhoneState extends Equatable {
   /// لسه بنتأكد من القائمة أول مرة.
   final bool loading;
 
+  /// القائمة مش معروفة: النداء فشل. الصف يقول «مش عارفين حالة الرقم» + «حاول
+  /// تاني»، ومبيعرضش «حظر الرقم» لأن ده قرار (مسموح) وانت مش متأكد منه.
+  final bool unknown;
+
   /// مفتاح نص الرسالة اللى تتعرض مرة واحدة (blocked_done / unblocked_done).
   final String? messageKey;
   final int messageTick;
@@ -42,6 +47,7 @@ class BlockPhoneState extends Equatable {
     bool? ask,
     bool? busy,
     bool? loading,
+    bool? unknown,
     String? messageKey,
     int? messageTick,
   }) =>
@@ -50,13 +56,14 @@ class BlockPhoneState extends Equatable {
         ask: ask ?? this.ask,
         busy: busy ?? this.busy,
         loading: loading ?? this.loading,
+        unknown: unknown ?? this.unknown,
         messageKey: messageKey ?? this.messageKey,
         messageTick: messageTick ?? this.messageTick,
       );
 
   @override
   List<Object?> get props =>
-      [blockedId, ask, busy, loading, messageKey, messageTick];
+      [blockedId, ask, busy, loading, unknown, messageKey, messageTick];
 }
 
 class BlockPhoneCubit extends Cubit<BlockPhoneState> {
@@ -65,6 +72,7 @@ class BlockPhoneCubit extends Cubit<BlockPhoneState> {
         super(BlockPhoneState(
           blockedId: _idFor(BlockedCache.items, phone),
           loading: BlockedCache.items == null && !BlockedCache.tried,
+          unknown: BlockedCache.items == null && BlockedCache.tried,
         )) {
     _refresh();
   }
@@ -100,7 +108,17 @@ class BlockPhoneCubit extends Cubit<BlockPhoneState> {
       // لو الطلب فشل أو خلص من غير قيمة: الصف يبقى شغال بدل ما يفضل
       // «بنتأكد…» للأبد.
       loading: BlockedCache.items == null && !BlockedCache.tried,
+      // ومش عارفين يعنى مش عارفين: مش نعرض قرار (مسموح/محظور) على شك.
+      unknown: BlockedCache.items == null && BlockedCache.tried,
     ));
+  }
+
+  /// «حاول تاني» لما القائمة مش معروفة: قراءة جديدة من الأول.
+  Future<void> retry() async {
+    BlockedCache.tried = false;
+    BlockedCache.inflight = null;
+    emit(state.copyWith(unknown: false, loading: true));
+    await _refresh();
   }
 
   Future<void> _load() async {
@@ -115,7 +133,7 @@ class BlockPhoneCubit extends Cubit<BlockPhoneState> {
   }
 
   Future<void> toggle() async {
-    if (state.busy || state.loading) return;
+    if (state.busy || state.loading || state.unknown) return;
     // واحد في المرة: التأكيد بيتفتح جوه الشيت نفسه، مفيش dialog فوق الشيت.
     if (state.blockedId == null && !state.ask) {
       emit(state.copyWith(ask: true));
