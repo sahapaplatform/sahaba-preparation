@@ -38,6 +38,7 @@ const Map<String, String> kArBilling = {
   'cancelled': 'ملغي',
   'no_sub': 'مفيش اشتراك مسجل',
   'sub_load_failed': 'مقدرناش نجيب بيانات الاشتراك',
+  'bill_load_failed': 'مقدرناش نجيب حسابك',
 };
 
 const Map<String, String> kEnBilling = {
@@ -78,4 +79,5 @@ const Map<String, String> kEnBilling = {
   'cancelled': 'Cancelled',
   'no_sub': 'No subscription on record',
   'sub_load_failed': "Couldn't load subscription details",
+  'bill_load_failed': "Couldn't load your billing",
 };

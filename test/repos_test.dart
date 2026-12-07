@@ -124,6 +124,59 @@ class FlakySettingsRepo implements SettingsRepo {
   Future<Map<String, dynamic>> billing() async => {'total_due': 0};
 }
 
+/// الاشتراك بيرجع تمام، ونداء الحسابات بيفشل أول مرة بس.
+class BillFailingSettingsRepo implements SettingsRepo {
+  bool failed = false;
+
+  @override
+  Future<Map<String, dynamic>?> subscription() async => {'id': 's1'};
+
+  @override
+  Future<Map<String, dynamic>> billing() async {
+    if (!failed) {
+      failed = true;
+      throw ApiError('SERVER');
+    }
+    return {'total_due': 5};
+  }
+}
+
+/// الأرقام المحظورة: القائمة بتفشل دايماً.
+class FailingBlockedRepo implements BlockedPhonesRepo {
+  FailingBlockedRepo(this.error);
+
+  final Object error;
+
+  @override
+  Future<List<BlockedPhone>> list() async => throw error;
+
+  @override
+  Future<void> remove(String id) async => throw error;
+
+  @override
+  Future<String?> add(String phone) async => throw error;
+}
+
+/// القائمة بتفشل أول مرة بس، وبعدين بترجع رقم واحد.
+class FlakyBlockedRepo implements BlockedPhonesRepo {
+  bool failed = false;
+
+  @override
+  Future<List<BlockedPhone>> list() async {
+    if (!failed) {
+      failed = true;
+      throw ApiError('SERVER');
+    }
+    return [BlockedPhone(id: 'b1', phone: '0100')];
+  }
+
+  @override
+  Future<void> remove(String id) async {}
+
+  @override
+  Future<String?> add(String phone) async => 'new';
+}
+
 void main() {
   test('الـlocator بيرجّع التنفيذ الحقيقى اللى فوق Api', () {
     setupLocator();
@@ -237,6 +290,46 @@ void main() {
     await pumpEventQueue();
     expect(c.state.subFailed, isFalse);
     expect(c.state.sub?['id'], 's1');
+    await c.close();
+  });
+
+  test('فشل نداء الحسابات = billFailed + رسالة، مش كارت مختفى', () async {
+    final c = SettingsCubit(repo: BillFailingSettingsRepo());
+    await pumpEventQueue();
+    expect(c.state.billFailed, isTrue);
+    expect(c.state.billError, T.s('bill_load_failed'));
+    expect(c.state.sub?['id'], 's1');
+    await c.close();
+  });
+
+  test('«حاول تاني» لكارت الحسابات بيرجّعه', () async {
+    final c = SettingsCubit(repo: BillFailingSettingsRepo());
+    await pumpEventQueue();
+    expect(c.state.billFailed, isTrue);
+    await c.retryBilling();
+    await pumpEventQueue();
+    expect(c.state.billFailed, isFalse);
+    expect(c.state.bill?['total_due'], 5);
+    await c.close();
+  });
+
+  test('فشل تحميل الأرقام المحظورة ≠ «مفيش أرقام محظورة»', () async {
+    final c = BlockedPhonesCubit(repo: FailingBlockedRepo(ApiError('SERVER')));
+    await pumpEventQueue();
+    expect(c.state.failed, isTrue);
+    // مش قائمة فاضية: فاضية معناها «النداء رجع ومفيش أرقام».
+    expect(c.state.items, isNull);
+    await c.close();
+  });
+
+  test('«حاول تاني» فى الأرقام المحظورة بيرجع يحمّل', () async {
+    final c = BlockedPhonesCubit(repo: FlakyBlockedRepo());
+    await pumpEventQueue();
+    expect(c.state.failed, isTrue);
+    await c.retry();
+    await pumpEventQueue();
+    expect(c.state.failed, isFalse);
+    expect(c.state.items, isNotEmpty);
     await c.close();
   });
 }

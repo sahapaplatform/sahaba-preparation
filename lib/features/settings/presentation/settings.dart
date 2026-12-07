@@ -147,7 +147,37 @@ class _SettingsView extends StatelessWidget {
             }),
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: BillingCard(bill: state.bill, sub: state.sub),
+              // نداء الحسابات فشل: الكارت يقول الحقيقة بدل ما يختفى. اختفاء
+              // كارت الحسابات معناه للمتجر إن مفيش مستحقات عليه.
+              child: state.billFailed
+                  ? Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.s16),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                const Icon(Icons.receipt_long,
+                                    size: 20, color: kBrand),
+                                const SizedBox(width: AppSpacing.s8),
+                                Text(T.s('billing'),
+                                    style: const TextStyle(
+                                        fontSize: AppText.fs17,
+                                        fontWeight: FontWeight.w800,
+                                        color: kInk)),
+                              ]),
+                              const SizedBox(height: AppSpacing.s10),
+                              Text(state.billError ?? T.s('bill_load_failed'),
+                                  style: const TextStyle(color: kMuted)),
+                              const SizedBox(height: AppSpacing.s6),
+                              RetryButton(
+                                  onPressed: () => context
+                                      .read<SettingsCubit>()
+                                      .retryBilling()),
+                            ]),
+                      ),
+                    )
+                  : BillingCard(bill: state.bill, sub: state.sub),
             ),
             const SizedBox(height: AppSpacing.s12),
             Builder(builder: (context) {

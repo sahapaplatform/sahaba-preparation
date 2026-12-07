@@ -23,6 +23,8 @@ class SettingsState extends Equatable {
     this.subHidden = false,
     this.subFailed = false,
     this.subError,
+    this.billFailed = false,
+    this.billError,
     this.tilesTick = 0,
   });
 
@@ -45,6 +47,13 @@ class SettingsState extends Equatable {
   /// نص الفشل المعروض (من T.errOf)، أو null لو مفيش فشل.
   final String? subError;
 
+  /// نداء الحسابات فشل: كارت الحسابات يقول «مقدرناش نجيب حسابك» وتدّى «حاول
+  /// تانى». قبل كده كان الـcatch فاضي والكارت يختفى، فالمتجر يحسب حسابه متصفّي.
+  final bool billFailed;
+
+  /// نص فشل الحسابات المعروض (من T.errOf).
+  final String? billError;
+
   /// بيزيد لما تيل الإشعارات يطلب يتحدّث فى مكانه (بعد إعادة تسجيل التوكن).
   final int tilesTick;
 
@@ -59,6 +68,9 @@ class SettingsState extends Equatable {
     bool? subFailed,
     String? subError,
     bool clearSubError = false,
+    bool? billFailed,
+    String? billError,
+    bool clearBillError = false,
     int? tilesTick,
   }) =>
       SettingsState(
@@ -69,12 +81,24 @@ class SettingsState extends Equatable {
         subHidden: subHidden ?? this.subHidden,
         subFailed: subFailed ?? this.subFailed,
         subError: clearSubError ? null : (subError ?? this.subError),
+        billFailed: billFailed ?? this.billFailed,
+        billError: clearBillError ? null : (billError ?? this.billError),
         tilesTick: tilesTick ?? this.tilesTick,
       );
 
   @override
-  List<Object?> get props =>
-      [sub, bill, loading, accountsHidden, subHidden, subFailed, subError, tilesTick];
+  List<Object?> get props => [
+        sub,
+        bill,
+        loading,
+        accountsHidden,
+        subHidden,
+        subFailed,
+        subError,
+        billFailed,
+        billError,
+        tilesTick,
+      ];
 }
 
 class SettingsCubit extends Cubit<SettingsState> {
@@ -99,8 +123,9 @@ class SettingsCubit extends Cubit<SettingsState> {
         // الأدمن رجّع الكارت: نحمّل الاشتراك تاني
         emit(state.copyWith(accountsHidden: false));
         load();
-      } else if (jsonEncode(nb) != jsonEncode(state.bill)) {
-        emit(state.copyWith(bill: nb));
+      } else if (state.billFailed || jsonEncode(nb) != jsonEncode(state.bill)) {
+        // النداء رجع: الكارت يرجع للحالة الطبيعية حتى لو الرقم ما اتغيرش.
+        emit(state.copyWith(bill: nb, billFailed: false, clearBillError: true));
       }
     } catch (e) {
       // الأدمن قفل كارت الحسابات للمتجر: الكارت يختفي على طول، مش يستنى إعادة تشغيل
@@ -140,11 +165,33 @@ class SettingsCubit extends Cubit<SettingsState> {
             e is ApiError && e.code == 'STORE_ACCOUNTS_HIDDEN' ? true : null,
       ));
     }
+    await _loadBill();
+  }
+
+  /// كارت الحسابات: قراءة واحدة. الفشل بيتسجّل فى الحالة عشان الشاشة تقول
+  /// «مقدرناش نجيب حسابك»، مش تختفى.
+  Future<void> _loadBill() async {
     try {
       final b = await _repo.billing();
       if (isClosed) return;
-      emit(state.copyWith(bill: b));
-    } catch (_) {}
+      emit(state.copyWith(bill: b, billFailed: false, clearBillError: true));
+    } catch (e) {
+      if (isClosed) return;
+      // كارت الحسابات متوقف للمتجر: يختفى (مش خطأ).
+      if (e is ApiError && e.code == 'STORE_ACCOUNTS_HIDDEN') {
+        emit(state.copyWith(clearBill: true, accountsHidden: true));
+        return;
+      }
+      // أى فشل تانى: الكارت يقول «مقدرناش نجيب حسابك» بدل ما يختفى كأن
+      // مفيش مستحقات. الاختفاء هنا معناه للمتجر إن حسابه متصفّي.
+      emit(state.copyWith(billFailed: true, billError: _billErrorText(e)));
+    }
+  }
+
+  /// «حاول تاني» لكارت الحسابات لوحده، من غير ما كارت الاشتراك يرجع لسبينر.
+  Future<void> retryBilling() {
+    emit(state.copyWith(billFailed: false, clearBillError: true));
+    return _loadBill();
   }
 
   /// «حاول تانى» بعد فشل نداء الاشتراك: نفس التحميل من الأول.
@@ -159,6 +206,11 @@ class SettingsCubit extends Cubit<SettingsState> {
   String _subErrorText(Object e) {
     final m = T.errOf(e);
     return m == T.s('error') ? T.s('sub_load_failed') : m;
+  }
+
+  String _billErrorText(Object e) {
+    final m = T.errOf(e);
+    return m == T.s('error') ? T.s('bill_load_failed') : m;
   }
 
   /// خروج المتجر من الجهاز ده (يفك الإشعارات ويمسح التوكن ويفتح التفعيل).

@@ -11,25 +11,39 @@ import '../domain/blocked_cache.dart';
 // بيتحدّث هنا كمان عشان صف «حظر الرقم» فى شيت الطلب يشوف نفس القائمة.
 
 class BlockedPhonesState extends Equatable {
-  const BlockedPhonesState({this.items, this.unblockedTick = 0});
+  const BlockedPhonesState({
+    this.items,
+    this.failed = false,
+    this.messageKey,
+    this.messageTick = 0,
+  });
 
   /// null معناها «لسه بنحمّل».
   final List<BlockedPhone>? items;
 
-  /// بيزيد بعد كل فك حظر ناجح، عشان الشاشة تعرض الرسالة مرة واحدة.
-  final int unblockedTick;
+  /// التحميل فشل: الشاشة تقول «مقدرناش نجيب الأرقام» + «حاول تاني»، مش
+  /// «مفيش أرقام محظورة». القائمة الفاضية معناها إن النداء رجع ومفيش أرقام.
+  final bool failed;
+
+  /// مفتاح الرسالة اللى تتعرض مرة واحدة (unblocked_done / error).
+  final String? messageKey;
+  final int messageTick;
 
   BlockedPhonesState copyWith({
     List<BlockedPhone>? items,
-    int? unblockedTick,
+    bool? failed,
+    String? messageKey,
+    int? messageTick,
   }) =>
       BlockedPhonesState(
         items: items ?? this.items,
-        unblockedTick: unblockedTick ?? this.unblockedTick,
+        failed: failed ?? this.failed,
+        messageKey: messageKey ?? this.messageKey,
+        messageTick: messageTick ?? this.messageTick,
       );
 
   @override
-  List<Object?> get props => [items, unblockedTick];
+  List<Object?> get props => [items, failed, messageKey, messageTick];
 }
 
 class BlockedPhonesCubit extends Cubit<BlockedPhonesState> {
@@ -46,11 +60,18 @@ class BlockedPhonesCubit extends Cubit<BlockedPhonesState> {
       final list = await _repo.list();
       BlockedCache.items = list;
       if (isClosed) return;
-      emit(state.copyWith(items: list));
+      emit(state.copyWith(items: list, failed: false));
     } catch (_) {
       if (isClosed) return;
-      emit(state.copyWith(items: const []));
+      // مش «مفيش أرقام محظورة»: النداء فشل ومش عارفين القائمة أصلاً.
+      emit(state.copyWith(failed: true));
     }
+  }
+
+  /// «حاول تاني» بعد فشل التحميل.
+  Future<void> retry() {
+    emit(state.copyWith(failed: false));
+    return load();
   }
 
   Future<void> unblock(BlockedPhone it) async {
@@ -60,7 +81,10 @@ class BlockedPhonesCubit extends Cubit<BlockedPhonesState> {
       done = true;
     } catch (_) {}
     if (isClosed) return;
-    if (done) emit(state.copyWith(unblockedTick: state.unblockedTick + 1));
+    // الفشل ليه رسالته: قبل كده كان الخطأ بيتبلع والمتجر يحسب إن الرقم اتفك.
+    emit(state.copyWith(
+        messageKey: done ? 'unblocked_done' : 'error',
+        messageTick: state.messageTick + 1));
     load();
   }
 }
