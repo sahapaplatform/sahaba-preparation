@@ -4,11 +4,11 @@
 المتطلبات: جهاز أندرويد + adb، و build من main.
 
 ## أ. تثبيت جديد وتنشيط
-1. `adb uninstall app.menue.restaurant`
+1. `adb uninstall app.sahaba.preparation`
 2. ثبّت الـbuild وافتحه وفعّل بكود التنشيط.
 3. المتوقع: التطبيق يفتح على شاشة الطلبات.
 4. اتأكد إن مفيش توكن أو كاش مكتوب نص صريح:
-   `adb shell run-as app.menue.restaurant sh -c 'for f in shared_prefs/*.xml; do echo == $f; grep -o "flutter.token\|flutter.rt_refresh\|flutter.orders_cache" $f; done'`
+   `adb shell run-as app.sahaba.preparation sh -c 'for f in shared_prefs/*.xml; do echo == $f; grep -o "flutter.token\|flutter.rt_refresh\|flutter.orders_cache" $f; done'`
    المتوقع: مفيش ولا واحد منهم. لو ظهر واحد يبقى الاختبار فشل.
 5. افتح ملفات shared_prefs: ممنوع تلاقي أسماء عملاء أو أرقام تليفونات كنص واضح.
 

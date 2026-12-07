@@ -90,7 +90,7 @@ Future<void> ringOrderAlarm(String title, String body,
       html.Notification.permission == 'granted' &&
       html.document.hidden == true) {
     final n = html.Notification(title,
-        body: body, tag: 'menue-order-$payload', icon: 'icons/Icon-192.png');
+        body: body, tag: 'sahaba-order-$payload', icon: 'icons/Icon-192.png');
     n.onClick.listen((_) => n.close());
   }
   orderEvents.add(null);

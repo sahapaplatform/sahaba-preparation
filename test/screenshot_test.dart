@@ -105,7 +105,7 @@ void main() {
     // The real dialog content widget with the rows a connected phone shows.
     final rows = <List<String>>[
       ['الحالة', 'متصل بخدمة الإشعارات'],
-      ['المشروع', 'menue-df707'],
+      ['المشروع', 'sahaba-cloud'],
       ['التطبيق', '1:1023456789012:android:abcd1234'],
       ['المفتاح', '\u200E...Xy9kQ2'],
     ];

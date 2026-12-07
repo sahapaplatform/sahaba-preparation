@@ -60,7 +60,7 @@ void main() {
 
   testWidgets('activation screen renders Arabic, RTL, with its controls',
       (tester) async {
-    await tester.pumpWidget(const app.MenueApp(activated: false));
+    await tester.pumpWidget(const app.SahabaApp(activated: false));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1300)); // past the splash
     expect(find.text('تفعيل التطبيق'), findsOneWidget);
@@ -79,7 +79,7 @@ void main() {
 
   testWidgets('activating with a bad code shows an error and re-enables the button',
       (tester) async {
-    await tester.pumpWidget(const app.MenueApp(activated: false));
+    await tester.pumpWidget(const app.SahabaApp(activated: false));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1300)); // past the splash
     await tester.enterText(find.byType(TextField), 'nope');
@@ -95,7 +95,7 @@ void main() {
   });
 
   testWidgets('activation screen shows the FCM diagnostic line', (tester) async {
-    await tester.pumpWidget(const app.MenueApp(activated: false));
+    await tester.pumpWidget(const app.SahabaApp(activated: false));
     await tester.pump();
     // The diagnostic helper must never throw, even before Firebase starts.
     final line = app_push.fcmConfigLine();

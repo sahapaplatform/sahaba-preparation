@@ -6,7 +6,7 @@
 
 ```
 lib/
-  main.dart            تشغيل التطبيق والتهيئة بس (MenueApp) بيثبت buildAppTheme()
+  main.dart            تشغيل التطبيق والتهيئة بس (SahabaApp) بيثبت buildAppTheme()
   theme.dart           نظام التصميم: ألوان سحابة (kBrand #0F6944)، ألوان حالات الطلبات + statusPill، وثيم المواد (بطاقات، أزرار، حقول، مفاتيح)
   i18n.dart            الترجمة عربي/إنجليزي (T.s) وحالة اللغة (langNotifier)
   api.dart             عميل الـ API والجلسة (توكن، تحديث، خروج عند 401)

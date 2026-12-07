@@ -1,4 +1,4 @@
-package app.menue.restaurant
+package app.sahaba.preparation
 
 import io.flutter.embedding.android.FlutterActivity
 
