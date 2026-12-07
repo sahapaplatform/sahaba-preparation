@@ -105,6 +105,16 @@ void main() {
     expect(T.errOf(TimeoutException('slow')), isNot(T.s('server_error')));
   });
 
+  test('أي كود من السيرفر بيطلع رسالة مفهومة، مش «حصل خطأ في الاتصال»', () {
+    // كود معروف من set_order_status (المتجر بيحاول ينقل أوردر سحابة)
+    final moved = T.errOf(ApiError('INVALID_STATUS_TRANSITION', status: 409));
+    expect(moved, isNot(T.s('error')));
+    expect(moved, isNot(T.s('request_rejected')));
+    // كود مش معروف: برضه رسالة سيرفر، مش رسالة شبكة
+    expect(T.errOf(ApiError('SOME_FUTURE_CODE', status: 409)),
+        isNot(T.s('error')));
+  });
+
   test('كيوبت الأصناف بيحفظ سبب الفشل', () async {
     final c = ItemsCubit(repo: _ItemsDown(ApiError('INTERNAL', status: 500)));
     await Future<void>.delayed(Duration.zero);
