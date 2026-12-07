@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../api.dart';
-import '../i18n.dart';
-import '../theme.dart';
+import '../core/api.dart';
+import '../core/i18n.dart';
+import '../core/theme.dart';
 
 // ===================== hours =====================
 

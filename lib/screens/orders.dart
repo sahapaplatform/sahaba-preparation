@@ -1,5 +1,5 @@
 import 'dart:async';
-import '../secure_store.dart';
+import '../core/secure_store.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -7,12 +7,12 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 
-import '../api.dart';
-import '../i18n.dart';
-import '../push.dart';
-import '../realtime.dart';
-import '../theme.dart';
-import 'blocked_phones.dart';
+import '../core/api.dart';
+import '../core/i18n.dart';
+import '../core/push.dart';
+import '../core/realtime.dart';
+import '../core/theme.dart';
+import './blocked_phones.dart';
 
 part 'order_card.dart';
 

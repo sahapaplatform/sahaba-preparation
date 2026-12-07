@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../api.dart';
-import '../i18n.dart';
-import '../theme.dart';
+import '../core/api.dart';
+import '../core/i18n.dart';
+import '../core/theme.dart';
 
 /// آخر قائمة محظورين جاية من السيرفر. مشتركة بين كل شيتات الطلبات،
 /// عشان صف «حظر الرقم» يظهر فورًا بدل ما يستنى أول طلب شبكة بارد.

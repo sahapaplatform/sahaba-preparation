@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:html' as html;
 
 import 'package:flutter/material.dart';
-import 'i18n.dart';
+import './i18n.dart';
 
 // ===================== push (web) =====================
 // Web reality: no FCM/service-worker push here — orders refresh by polling

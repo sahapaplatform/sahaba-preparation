@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../api.dart';
-import '../secure_store.dart';
-import '../i18n.dart';
-import '../push.dart';
-import 'home.dart';
+import '../core/api.dart';
+import '../core/secure_store.dart';
+import '../core/i18n.dart';
+import '../core/push.dart';
+import './home.dart';
 
 // ===================== activation =====================
 

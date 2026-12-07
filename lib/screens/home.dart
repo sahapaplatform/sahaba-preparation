@@ -2,12 +2,12 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../i18n.dart';
-import '../updater.dart';
-import 'orders.dart';
-import 'items.dart';
-import 'hours.dart';
-import 'settings.dart';
+import '../core/i18n.dart';
+import '../core/updater.dart';
+import './orders.dart';
+import './items.dart';
+import './hours.dart';
+import './settings.dart';
 
 // ===================== home =====================
 

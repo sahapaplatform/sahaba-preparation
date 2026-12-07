@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
-import 'i18n.dart';
+import './i18n.dart';
 
 // In-app update check for APKs installed outside Google Play.
 // Reads a tiny public version.json, compares the installed build number and
