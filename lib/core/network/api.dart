@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import './api_error.dart';
 import '../constants/i18n.dart';
@@ -77,7 +77,7 @@ class Api {
           (_) => false);
       final ctx = navKey.currentContext;
       // A logout the user asked for is not an expired session, so it says nothing.
-      if (notify && ctx != null) {
+      if (notify && ctx != null && ctx.mounted) {
         ScaffoldMessenger.of(ctx)
             .showSnackBar(SnackBar(content: Text(T.s('session_expired'))));
       }

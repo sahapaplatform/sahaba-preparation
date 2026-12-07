@@ -41,7 +41,7 @@ class ApiOrdersRepo implements OrdersRepo {
   @override
   Future<void> setStatus(String id, String status, {String? reason}) async {
     await Api.call('PATCH', 'app/orders/$id/status',
-        body: {'status': status, if (reason != null) 'reason': reason});
+        body: {'status': status, 'reason': ?reason});
   }
 
   @override
