@@ -64,3 +64,38 @@ lib/
   ده سلوك موجود من الأصل واتساب مكانه زى ما هو.
 - `push_native.dart` و`push_web.dart` الاتنين بيعرّفوا نفس الأسماء (`setupPush`,
   `ringOrderAlarm`, ...) و`push.dart` هو اللى بيختار واحد منهم حسب المنصة.
+
+## إدارة الحالة: Cubit
+
+كل شاشة ليها كيوبت واحد فى `lib/state/`، والشاشة بترسم الحالة بس:
+
+```
+lib/state/
+  splash_cubit.dart          SplashCubit (لوجو البداية ثم التطبيق)
+  home_cubit.dart            HomeCubit (التاب المفتوح)
+  activate_cubit.dart        ActivateCubit (التفعيل: سيرفر + تخزين + إشعارات)
+  orders_cubit.dart          OrdersCubit (القائمة، الـpoll، الريالتايم، الإنذار)
+  items_cubit.dart           ItemsCubit (الأصناف والإضافات)
+  hours_cubit.dart           HoursCubit (مواعيد العمل والحفظ)
+  settings_cubit.dart        SettingsCubit (الاشتراك والفاتورة)
+  blocked_phones_cubit.dart  BlockedPhonesCubit (قائمة الأرقام المحظورة)
+  block_phone_cubit.dart     BlockPhoneCubit (زرار حظر الرقم فى الشيت)
+  order_sheet_cubit.dart     OrderSheetCubit (سبب الإلغاء فى الشيت)
+```
+
+قواعد:
+
+1. **مفيش `setState`** فى التطبيق. أى حالة بتتغيّر فى الكيوبت، والشاشة بتسمعها
+   بـ`BlocBuilder` / `BlocConsumer`.
+2. **الحالة ثابتة (immutable)**: مفيش تعديل على ماب أو ليست موجودة. أى تغيير
+   بيرجّع نسخة جديدة (`copyWith` أو نسخة من القائمة) عشان الكيوبت يـemit.
+3. **مفيش منطق فى الودجت**: نداءات السيرفر والتخزين والـtimers كلها فى الكيوبت.
+   الودجت بتحتفظ بحاجات الواجهة بس: `TextEditingController`، فتح الـdialog،
+   `showTimePicker`، والتنقّل.
+4. **الرسائل** (اتحفظ / فشل / اتحظر) بتطلع من الكيوبت كمفتاح نص + عدّاد
+   (`messageKey` / `messageTick`)، والشاشة بتعرضها مرة واحدة بـ`listenWhen`.
+5. **الحالات الكبيرة** (`OrdersState`, `ItemsState`) مش `Equatable` عن قصد: مقارنة
+   قيمة على ٣٠٠ طلب فى كل emit أغلى من إعادة الرسم، فكل emit بيرسم زى setState.
+   باقى الحالات `Equatable`.
+6. **اللغة** لسه على `langNotifier` (`core/i18n.dart`) زى ما كانت: مفيش setState
+   فيها، ومربوطة بالتخزين والاختبارات.
