@@ -13,6 +13,7 @@ class OrderSheetActions extends StatelessWidget {
     required this.cancelling,
     required this.reason,
     required this.onNext,
+    required this.onPickupDeliver,
     required this.onConfirmCancel,
     required this.onStartCancel,
     required this.onCancelBack,
@@ -22,6 +23,9 @@ class OrderSheetActions extends StatelessWidget {
   final bool cancelling;
   final TextEditingController reason;
   final void Function(String action) onNext;
+
+  /// طلب استلام: بيفتح خانة الكود بدل ما يبعت التسليم على طول.
+  final VoidCallback onPickupDeliver;
   final Future<void> Function() onConfirmCancel;
   final VoidCallback onStartCancel;
   final VoidCallback onCancelBack;
@@ -70,7 +74,11 @@ class OrderSheetActions extends StatelessWidget {
         actionButtons.add(SizedBox(
           width: double.infinity,
           height: 50,
-          child: FilledButton(onPressed: () => onNext(a), child: Text(l)),
+          child: FilledButton(
+              onPressed: () => a == 'delivered' && o['order_type'] == 'pickup'
+                  ? onPickupDeliver()
+                  : onNext(a),
+              child: Text(l)),
         ));
       }
     }

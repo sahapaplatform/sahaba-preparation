@@ -162,7 +162,8 @@ class FakeOrdersRepo implements OrdersRepo {
   Future<void> collectCash(String id) async {}
 
   @override
-  Future<void> setStatus(String id, String status, {String? reason}) async {}
+  Future<void> setStatus(String id, String status,
+      {String? reason, String? pickupCode}) async {}
 
   @override
   String? get token => null;
@@ -361,7 +362,7 @@ void main() {
         Scaffold(
           body: OrderSheet(
               o: _orders.first,
-              onAct: (id, a, {reason}) async {},
+              onAct: (id, a, {reason, pickupCode}) async {},
               onChanged: ({bool quiet = false}) async {}),
         ),
         'order_sheet');

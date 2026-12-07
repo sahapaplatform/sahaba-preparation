@@ -79,6 +79,10 @@ class T {
           return ar
               ? 'المندوب استلم الطلب خلاص، مينفعش يتلغي من هنا. لو فيه مشكلة كلّم الدعم'
               : 'The courier already picked the order up, it cannot be cancelled here. Contact support if there is a problem';
+        case 'PICKUP_CODE_REQUIRED':
+          return s('pickup_code_needed');
+        case 'PICKUP_CODE_INVALID':
+          return s('pickup_code_wrong');
         case 'CASH_COLLECT_RETIRED':
           return ar
               ? 'تحصيل الكاش بقى تلقائي عند التسليم، مفيش حاجة تتعمل هنا'

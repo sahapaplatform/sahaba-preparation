@@ -164,7 +164,8 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> act(String id, String action, {String? reason}) async {
+  Future<void> act(String id, String action,
+      {String? reason, String? pickupCode}) async {
     final i = state.orders.indexWhere((x) => x['id'] == id);
     Map<String, dynamic>? before;
     if (i >= 0) {
@@ -184,7 +185,8 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
       if (action == 'cash') {
         await _repo.collectCash(id);
       } else {
-        await _repo.setStatus(id, action, reason: reason);
+        await _repo.setStatus(id, action,
+            reason: reason, pickupCode: pickupCode);
       }
       unawaited(load(quiet: true));
     } catch (_) {

@@ -10,7 +10,9 @@ abstract class OrdersRepo {
 
   Future<void> collectCash(String id);
 
-  Future<void> setStatus(String id, String status, {String? reason});
+  /// [pickupCode] إلزامي على السيرفر لما الحالة delivered وده طلب استلام.
+  Future<void> setStatus(String id, String status,
+      {String? reason, String? pickupCode});
 
   /// التوكن الحالى (التحديث اللحظى بيحتاجه).
   String? get token;
@@ -39,9 +41,13 @@ class ApiOrdersRepo implements OrdersRepo {
   }
 
   @override
-  Future<void> setStatus(String id, String status, {String? reason}) async {
-    await Api.call('PATCH', 'app/orders/$id/status',
-        body: {'status': status, 'reason': ?reason});
+  Future<void> setStatus(String id, String status,
+      {String? reason, String? pickupCode}) async {
+    await Api.call('PATCH', 'app/orders/$id/status', body: {
+      'status': status,
+      'reason': ?reason,
+      'pickup_code': ?pickupCode,
+    });
   }
 
   @override

@@ -78,6 +78,8 @@ void main() {
       'block_phone','unblock_phone','block_confirm','blocked_done','unblocked_done','blocked_list','blocked_empty',
       'blocked_load_failed','block_state_unknown','sub_load_failed','bill_load_failed',
       'server_error','server_error_banner','offline_banner','load_failed',
+      'pickup_verify_title','pickup_verify_hint','pickup_verify_btn',
+      'pickup_code_needed','pickup_code_wrong',
     ];
     for (final lang in ['ar', 'en']) {
       app.T.lang = lang;
@@ -160,7 +162,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: app_orders.OrderSheet(
-            o: o, onAct: (id, a, {reason}) async {}, onChanged: ({bool quiet = false}) async {}),
+            o: o, onAct: (id, a, {reason, pickupCode}) async {}, onChanged: ({bool quiet = false}) async {}),
       ),
     ));
     await tester.pump(const Duration(seconds: 1));
@@ -180,7 +182,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: app_orders.OrderSheet(
-            o: o, onAct: (id, a, {reason}) async {}, onChanged: ({bool quiet = false}) async {}),
+            o: o, onAct: (id, a, {reason, pickupCode}) async {}, onChanged: ({bool quiet = false}) async {}),
       ),
     ));
     await tester.pump(const Duration(seconds: 1));
