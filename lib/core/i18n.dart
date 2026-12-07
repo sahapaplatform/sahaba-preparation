@@ -61,9 +61,10 @@ class T {
       'activate_wrong_app': 'الكود ده بتاع تطبيق المتجر — استخدم كود الاستقبال.',
       'app_name': 'استقبال طلبات المتجر',
       'activate_title': 'تفعيل التطبيق',
-      'activate_hint': 'اكتب كود المتجر',
+      'activate_hint': 'كود الاستقبال',
       'activate_btn': 'تفعيل',
       'activate_bad': 'الكود غلط، تأكد وحاول تاني',
+      'app_outdated': 'نسخة التطبيق قديمة، حدّث الصفحة وحاول تاني',
       'store_deactivated': 'المتجر موقوف حاليًا عن العمل، مش هيستقبل طلبات. كلم الدعم.',
       'orders': 'الطلبات',
       'items': 'الأصناف',
@@ -206,9 +207,10 @@ class T {
       'activate_wrong_app': 'This code is for the merchant app — use the reception code.',
       'app_name': 'Store Order Reception',
       'activate_title': 'Activate app',
-      'activate_hint': 'Enter store code',
+      'activate_hint': 'Enter reception code',
       'activate_btn': 'Activate',
       'activate_bad': 'Wrong code, check and try again',
+      'app_outdated': 'This app version is out of date, reload the page and try again',
       'store_deactivated': 'This store is deactivated and cannot receive orders. Contact support.',
       'orders': 'Orders',
       'items': 'Items',
@@ -363,6 +365,8 @@ class T {
           return s('session_expired');
         case 'STORE_DEACTIVATED':
           return s('store_deactivated');
+        case 'APP_CODE_DISABLED':
+          return s('app_outdated');
         case 'NOT_FOUND':
         case 'ORDER_NOT_FOUND':
           return ar ? 'الطلب أو العنصر ده اتغير، حدّث الشاشة' : 'This item changed, refresh the screen';
