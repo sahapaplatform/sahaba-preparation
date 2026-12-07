@@ -43,6 +43,9 @@ const Map<String, String> kArBilling = {
   'entries_of': 'من',
   'see_all': 'شوف الكل',
   'close': 'إغلاق',
+  // الرقم اللي السيرفر مابلغش عنه: «مش متاح»، مش صفر.
+  'not_available': 'مش متاح',
+  'breakdown': 'تفصيل الحركات',
 };
 
 const Map<String, String> kEnBilling = {
@@ -88,4 +91,6 @@ const Map<String, String> kEnBilling = {
   'entries_of': 'of',
   'see_all': 'See all',
   'close': 'Close',
+  'not_available': 'Not available',
+  'breakdown': 'Entry breakdown',
 };

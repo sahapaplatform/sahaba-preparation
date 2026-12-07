@@ -34,9 +34,20 @@ class BillingCard extends StatelessWidget {
   /// بترجّع (صفحة حركات، فيه كمان؟) — بتيجى من الكيوبت، والكارت مش بيعرف الـapi.
   final Future<(List<Map<String, dynamic>>, bool)> Function(int offset)? loadPage;
 
-  num _n(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
+  /// الرقم زي ما السيرفر بعته، أو null لو المفتاح مش موجود أو مش رقم.
+  /// بنستخدمه عشان «مش متاح» تظهر بدل صفر كذّاب: الصفر معناه «اتحسب وطلع
+  /// صفر»، والمفتاح الناقص معناه «السيرفر مابلغش». الخلط بينهم هو اللي كان
+  /// بيخلي الكارت يقول «الحساب متصفي» و«0.00» وهو مش عارف حاجة.
+  num? _nOrNull(dynamic v) => v is num ? v : num.tryParse('$v');
 
-  // Read-only: shown only when there is something to bill (a fee plan, a balance or activity this month).
+  /// للمجاميع الداخلية بس (جمع أنواع الحركات): النوع الغايب منها صفر حقيقي.
+  num _n(dynamic v) => _nOrNull(v) ?? 0;
+
+  /// نص رقم للعرض: «مش متاح» لو المفتاح ناقص.
+  String _numText(dynamic v) {
+    final n = _nOrNull(v);
+    return n == null ? T.s('not_available') : '$n';
+  }
   // Positive amounts = the restaurant owes Sahaba, negative = Sahaba owes the restaurant.
   @override
   Widget build(BuildContext context) {
@@ -46,15 +57,16 @@ class BillingCard extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final type = s['billing_type'];
-    final balance = _n(b['balance']);
-    final monthTotal = _n(b['month_total']);
+    final balance = _nOrNull(b['balance']);
+    final monthTotal = _nOrNull(b['month_total']);
     final cap = s['monthly_order_cap'];
     final used = (b['subscription'] is Map) ? b['subscription']['orders_used'] : null;
+    // الكارت بيتخفي بس لما الأرقام موجودة وكلها صفر — مش لما تكون ناقصة.
     if (type == 'flat_monthly' && _n(s['monthly_price']) == 0 && balance == 0 && monthTotal == 0 && cap == null) {
       return const SizedBox.shrink();
     }
-    final mt = (b['month_totals'] is Map) ? Map<String, dynamic>.from(b['month_totals']) : <String, dynamic>{};
-    num k(List<String> kinds) => kinds.fold<num>(0, (a, e) => a + _n(mt[e]));
+    final mt = (b['month_totals'] is Map) ? Map<String, dynamic>.from(b['month_totals']) : null;
+    num k(List<String> kinds) => kinds.fold<num>(0, (a, e) => a + _n(mt?[e]));
     final rows = <MapEntry<String, num>>[
       MapEntry(T.s('bd_fees'), k(['commission', 'fixed_fee', 'over_cap_fee', 'subscription_fee', 'min_topup'])),
       MapEntry(T.s('bd_gateway'), k(['payment_fee'])),
@@ -84,13 +96,17 @@ class BillingCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(AppSpacing.s14),
             decoration: BoxDecoration(
-              color: dirColor(balance).withValues(alpha: 0.08),
+              color: dirColor(balance ?? 0).withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(AppSizes.r14),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(dirLabel(balance),
-                  style: TextStyle(fontSize: AppText.fs14, fontWeight: FontWeight.w700, color: dirColor(balance))),
-              if (balance != 0) ...[
+              // رصيد مش موجود = «مش متاح» رمادي، مش «الحساب متصفي» أخضر.
+              Text(balance == null ? T.s('not_available') : dirLabel(balance),
+                  style: TextStyle(
+                      fontSize: AppText.fs14,
+                      fontWeight: FontWeight.w700,
+                      color: balance == null ? kMuted : dirColor(balance))),
+              if (balance != null && balance != 0) ...[
                 const SizedBox(height: AppSpacing.s2),
                 Text(amt(balance),
                     style: TextStyle(fontSize: AppText.fs24, fontWeight: FontWeight.w800, color: dirColor(balance))),
@@ -100,8 +116,16 @@ class BillingCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.s12),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text(T.s('month_net'), style: const TextStyle(fontSize: AppText.fs14, fontWeight: FontWeight.w700, color: kInk)),
-            Text(monthTotal == 0 ? '0.00 ${T.s('egp')}' : '${dirLabel(monthTotal)}: ${amt(monthTotal)}',
-                style: TextStyle(fontSize: AppText.fs14, fontWeight: FontWeight.w800, color: dirColor(monthTotal))),
+            Text(
+                monthTotal == null
+                    ? T.s('not_available')
+                    : monthTotal == 0
+                        ? '0.00 ${T.s('egp')}'
+                        : '${dirLabel(monthTotal)}: ${amt(monthTotal)}',
+                style: TextStyle(
+                    fontSize: AppText.fs14,
+                    fontWeight: FontWeight.w800,
+                    color: monthTotal == null ? kMuted : dirColor(monthTotal))),
           ]),
           for (final r in rows)
             Padding(
@@ -113,9 +137,20 @@ class BillingCard extends StatelessWidget {
                     style: TextStyle(fontSize: AppText.fs13, fontWeight: FontWeight.w600, color: r.value < 0 ? kBrand : kDanger)),
               ]),
             ),
+          if (mt == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Text(T.s('breakdown'), style: const TextStyle(fontSize: AppText.fs13, color: kMuted)),
+                Text(T.s('not_available'), style: const TextStyle(fontSize: AppText.fs13, color: kMuted)),
+              ]),
+            ),
           const Divider(height: 22),
-          Text('${T.s('delivered_month')}: ${b['delivered_orders'] ?? 0}', style: const TextStyle(fontSize: AppText.fs13, color: kMuted)),
-          if (cap != null) Text('${T.s('cap_usage')}: ${used ?? 0} / $cap', style: const TextStyle(fontSize: AppText.fs13, color: kMuted)),
+          Text('${T.s('delivered_month')}: ${_numText(b['delivered_orders'])}',
+              style: const TextStyle(fontSize: AppText.fs13, color: kMuted)),
+          if (cap != null)
+            Text('${T.s('cap_usage')}: ${_numText(used)} / $cap',
+                style: const TextStyle(fontSize: AppText.fs13, color: kMuted)),
           const Divider(height: 22),
           // الفواتير: حركات دفتر الحساب مجمّعة بالشهر. قراءة بس من نفس نداء app/billing.
           ExpansionTile(
@@ -186,7 +221,9 @@ class BillingCard extends StatelessWidget {
     final totals = <String, num>{};
     for (final m in rawMonths) {
       final key = '${m['month'] ?? ''}'.split('T').first;
-      if (key.length >= 7) totals[key.substring(0, 7)] = _n(m['total']);
+      final t = _nOrNull(m['total']);
+      // شهر من غير total في الرد = مش متاح، مش صفر.
+      if (key.length >= 7 && t != null) totals[key.substring(0, 7)] = t;
     }
     if (totals.isEmpty && byMonth.isEmpty) {
       return [
@@ -206,7 +243,7 @@ class BillingCard extends StatelessWidget {
     for (var i = 0; i < 12; i++) {
       final d = DateTime(newest.year, newest.month - i, 1);
       final k = '${d.year}-${d.month.toString().padLeft(2, '0')}';
-      final total = totals[k] ?? 0;
+      final total = totals[k];
       final es = byMonth[k] ?? const <Map<String, dynamic>>[];
       out.add(ExpansionTile(
         tilePadding: EdgeInsets.zero,
@@ -222,11 +259,15 @@ class BillingCard extends StatelessWidget {
                 style: const TextStyle(fontSize: AppText.fs13_5, fontWeight: FontWeight.w800, color: kInk)),
           ),
           // الشهور اللى مفيهاش حركات بتتعرض رمادى عشان متتلخبطش مع رقم حقيقى.
-          Text(total == 0 ? '0.00 ${T.s('egp')}' : '${dirLabel(total)}: ${amt(total)}',
+          // شهر فيه حركات ومفيش له إجمالي في الرد = «مش متاح»، مش 0.00.
+          Text(
+              total != null
+                  ? (total == 0 ? '0.00 ${T.s('egp')}' : '${dirLabel(total)}: ${amt(total)}')
+                  : (es.isEmpty ? '0.00 ${T.s('egp')}' : T.s('not_available')),
               style: TextStyle(
                   fontSize: AppText.fs12_5,
                   fontWeight: FontWeight.w800,
-                  color: total == 0 ? kMuted : dirColor(total))),
+                  color: total == null ? kMuted : dirColor(total))),
         ]),
         children: es.isEmpty
             ? [
@@ -251,7 +292,11 @@ class BillingCard extends StatelessWidget {
                         ),
                       ),
                       Builder(builder: (_) {
-                        final v = _n(e['amount']);
+                        final v = _nOrNull(e['amount']);
+                        if (v == null) {
+                          return Text(T.s('not_available'),
+                              style: const TextStyle(fontSize: AppText.fs12_5, color: kMuted));
+                        }
                         // نفس منظور صاحب المتجر: الموجب فى الدفتر = عليه، فبيتعرض بالسالب.
                         return Text('${v < 0 ? '+' : '-'}${amt(v)}',
                             style: TextStyle(
@@ -335,7 +380,7 @@ class _AllEntriesDialogState extends State<_AllEntriesDialog> {
     if (mounted && _loading) setState(() => _loading = false);
   }
 
-  num _n(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
+  num? _nOrNull(dynamic v) => v is num ? v : num.tryParse('$v');
   String _amt(num v) => '${v.abs().toStringAsFixed(2)} ${T.s('egp')}';
 
   @override
@@ -355,7 +400,7 @@ class _AllEntriesDialogState extends State<_AllEntriesDialog> {
                     separatorBuilder: (_, _) => const Divider(height: 12),
                     itemBuilder: (_, i) {
                       final e = _rows[i];
-                      final v = _n(e['amount']);
+                      final v = _nOrNull(e['amount']);
                       return Row(children: [
                         Expanded(
                           child: Text(
@@ -365,11 +410,14 @@ class _AllEntriesDialogState extends State<_AllEntriesDialog> {
                             style: const TextStyle(fontSize: AppText.fs12_5, color: kMuted),
                           ),
                         ),
-                        Text('${v < 0 ? '+' : '-'}${_amt(v)}',
-                            style: TextStyle(
-                                fontSize: AppText.fs12_5,
-                                fontWeight: FontWeight.w600,
-                                color: v < 0 ? kBrand : kDanger)),
+                        v == null
+                            ? Text(T.s('not_available'),
+                                style: const TextStyle(fontSize: AppText.fs12_5, color: kMuted))
+                            : Text('${v < 0 ? '+' : '-'}${_amt(v)}',
+                                style: TextStyle(
+                                    fontSize: AppText.fs12_5,
+                                    fontWeight: FontWeight.w600,
+                                    color: v < 0 ? kBrand : kDanger)),
                       ]);
                     },
                   ),
