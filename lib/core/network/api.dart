@@ -143,9 +143,17 @@ class Api {
       await forceLogout();
       throw ApiError('UNAUTHENTICATED');
     }
-    final j = r.body.isEmpty ? {} : jsonDecode(r.body);
+    final dynamic j;
+    try {
+      j = r.body.isEmpty ? {} : jsonDecode(r.body);
+    } catch (_) {
+      // رد مش JSON (صفحة خطأ من الـgateway مثلًا): السيرفر رد، فده مش «مفيش نت».
+      if (r.statusCode >= 400) throw ApiError('ERROR', status: r.statusCode);
+      rethrow;
+    }
     if (r.statusCode >= 400) {
-      throw ApiError(j is Map ? (j['error'] ?? 'ERROR') : 'ERROR');
+      throw ApiError(j is Map ? (j['error'] ?? 'ERROR') : 'ERROR',
+          status: r.statusCode);
     }
     return j;
   }

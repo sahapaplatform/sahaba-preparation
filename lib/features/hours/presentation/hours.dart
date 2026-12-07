@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/i18n.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/loading_view.dart';
-import '../../../core/widgets/retry_button.dart';
+import '../../../core/widgets/error_views.dart';
 import '../state/hours_cubit.dart';
 
 // ===================== hours =====================
@@ -82,8 +82,9 @@ class _HoursView extends StatelessWidget {
           body: state.loading
               ? const LoadingView()
               : state.failed
-                  ? RetryButton(
-                      onPressed: () => context.read<HoursCubit>().retry())
+                  ? LoadFailedView(
+                      onRetry: () => context.read<HoursCubit>().retry(),
+                      failure: state.failure)
                   : ListView(padding: const EdgeInsets.all(AppSpacing.s12), children: [
                       Card(
                         child: Column(children: [

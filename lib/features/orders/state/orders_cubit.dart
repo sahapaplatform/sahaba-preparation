@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_error.dart';
 import '../domain/orders_repo.dart';
 import '../../../core/constants/i18n.dart';
 import '../../../core/services/push.dart';
@@ -25,7 +26,7 @@ class OrdersState {
     this.orders = const [],
     this.loading = true,
     this.failed = false,
-    this.offline = false,
+    this.failure,
     this.statusTab = 0,
     this.planInfo,
   });
@@ -33,7 +34,8 @@ class OrdersState {
   final List<dynamic> orders;
   final bool loading;
   final bool failed;
-  final bool offline;
+  /// سبب آخر فشل: شبكة ولا سيرفر. البانر بيقول السبب الحقيقي مش «مفيش نت» دايمًا.
+  final ApiFailure? failure;
   final int statusTab;
 
   /// بيانات الباقة للبانر (بتملاها الـAPI مع كل تحميل).
@@ -45,7 +47,7 @@ class OrdersState {
     List<dynamic>? orders,
     bool? loading,
     bool? failed,
-    bool? offline,
+    Object? failure = _unset,
     int? statusTab,
     Object? planInfo = _unset,
   }) =>
@@ -53,7 +55,7 @@ class OrdersState {
         orders: orders ?? this.orders,
         loading: loading ?? this.loading,
         failed: failed ?? this.failed,
-        offline: offline ?? this.offline,
+        failure: identical(failure, _unset) ? this.failure : failure as ApiFailure?,
         statusTab: statusTab ?? this.statusTab,
         planInfo: identical(planInfo, _unset)
             ? this.planInfo
@@ -138,7 +140,7 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
         orders = merged.length > 300 ? merged.sublist(0, 300) : merged;
       }
       emit(state.copyWith(
-          orders: orders, loading: false, failed: false, offline: false));
+          orders: orders, loading: false, failed: false, failure: null));
       if (kIsWeb) _ringForNewArrivals();
       // Only rewrite the offline cache when something changed, and only the
       // newest 60 orders: a big list must not be re-serialised every poll.
@@ -148,15 +150,16 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
               jsonEncode(orders.length > 60 ? orders.sublist(0, 60) : orders));
         } catch (_) {}
       }
-    } catch (_) {
+    } catch (e) {
       if (isClosed) return;
+      final f = ApiFailure.from(e);
       // A failed background refresh keeps showing the last good list; only
       // the first load or an explicit refresh may blank the screen.
       if (quiet && state.orders.isNotEmpty) {
-        if (!state.offline) emit(state.copyWith(offline: true));
+        if (state.failure != f) emit(state.copyWith(failure: f));
       }
       if (!quiet || state.orders.isEmpty) {
-        emit(state.copyWith(loading: false, failed: true));
+        emit(state.copyWith(loading: false, failed: true, failure: f));
       }
     }
   }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../network/api_error.dart';
 import './i18n/strings_common.dart';
 import './i18n/strings_activate.dart';
 import './i18n/strings_orders.dart';
@@ -57,6 +58,8 @@ class T {
     final ar = lang == 'ar';
     final type = e.runtimeType.toString();
     final text = e.toString();
+    // السيرفر رد بخطأ (5xx): ده مش «مفيش نت»، والنص لازم يقول كده.
+    if (e is ApiError && (e.status ?? 0) >= 500) return s('server_error');
     if (type == 'ApiError') {
       switch (text) {
         case 'RATE_LIMITED':

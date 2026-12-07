@@ -5,7 +5,7 @@ import '../../../core/constants/i18n.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_view.dart';
-import '../../../core/widgets/retry_button.dart';
+import '../../../core/widgets/error_views.dart';
 import '../state/items_cubit.dart';
 
 // ===================== items =====================
@@ -176,8 +176,9 @@ class _ItemsView extends StatelessWidget {
             body: state.loading
                 ? const LoadingView()
                 : state.failed
-                    ? RetryButton(
-                        onPressed: () => context.read<ItemsCubit>().retry())
+                    ? LoadFailedView(
+                        onRetry: () => context.read<ItemsCubit>().retry(),
+                        failure: state.failure)
                     : state.items.isEmpty
                         ? EmptyState(text: T.s('items_empty'))
                         : RefreshIndicator(

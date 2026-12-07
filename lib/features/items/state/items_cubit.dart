@@ -2,6 +2,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/di/locator.dart';
 import '../domain/items_repo.dart';
+import '../../../core/network/api_error.dart';
+
+/// مفتاح «مفيش قيمة» فى copyWith عشان نقدر نرجّع failure لـnull.
+const Object _unsetFailure = Object();
 
 // ===================== items =====================
 // تبويب المنيو: الأصناف ومجموعات الإضافات. كل تعديل بيتبعت للسيرفر، ولو فشل
@@ -13,6 +17,7 @@ class ItemsState {
     this.loading = true,
     this.failed = false,
     this.errorTick = 0,
+    this.failure,
   });
 
   final List<dynamic> items;
@@ -22,6 +27,9 @@ class ItemsState {
   /// بيزيد مع كل فشل، عشان الشاشة تعرض رسالة الخطأ مرة واحدة لكل فشل.
   final int errorTick;
 
+  /// سبب آخر فشل تحميل: شبكة ولا سيرفر.
+  final ApiFailure? failure;
+
   // مش Equatable عن قصد: قائمة الأصناف شجرة كبيرة، والمقارنة القيمية على كل
   // emit أغلى من إعادة الرسم. كل emit بيرسم زى setState بالظبط.
   ItemsState copyWith({
@@ -29,12 +37,16 @@ class ItemsState {
     bool? loading,
     bool? failed,
     int? errorTick,
+    Object? failure = _unsetFailure,
   }) =>
       ItemsState(
         items: items ?? this.items,
         loading: loading ?? this.loading,
         failed: failed ?? this.failed,
         errorTick: errorTick ?? this.errorTick,
+        failure: identical(failure, _unsetFailure)
+            ? this.failure
+            : failure as ApiFailure?,
       );
 }
 
@@ -54,10 +66,12 @@ class ItemsCubit extends Cubit<ItemsState> {
     try {
       final got = await _repo.items();
       if (isClosed) return;
-      emit(state.copyWith(items: got, loading: false, failed: false));
-    } catch (_) {
+      emit(state.copyWith(
+          items: got, loading: false, failed: false, failure: null));
+    } catch (e) {
       if (isClosed) return;
-      emit(state.copyWith(loading: false, failed: true));
+      emit(state.copyWith(
+          loading: false, failed: true, failure: ApiFailure.from(e)));
     }
   }
 

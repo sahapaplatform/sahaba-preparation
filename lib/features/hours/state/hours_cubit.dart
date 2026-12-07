@@ -3,6 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/di/locator.dart';
 import '../domain/hours_repo.dart';
+import '../../../core/network/api_error.dart';
+
+/// مفتاح «مفيش قيمة» فى copyWith عشان نقدر نرجّع failure لـnull.
+const Object _unsetFailure = Object();
 
 // ===================== hours =====================
 // مواعيد العمل: الأيام السبعة، التحميل/الفشل، وحالة الحفظ.
@@ -25,6 +29,7 @@ class HoursState extends Equatable {
     this.saving = false,
     this.messageKey,
     this.messageTick = 0,
+    this.failure,
   }) : hours = hours ?? const [];
 
   /// Defaults mean the screen can never index an empty list after a failed
@@ -38,6 +43,9 @@ class HoursState extends Equatable {
   final String? messageKey;
   final int messageTick;
 
+  /// سبب آخر فشل تحميل: شبكة ولا سيرفر.
+  final ApiFailure? failure;
+
   HoursState copyWith({
     List<Map<String, dynamic>>? hours,
     bool? loading,
@@ -45,6 +53,7 @@ class HoursState extends Equatable {
     bool? saving,
     String? messageKey,
     int? messageTick,
+    Object? failure = _unsetFailure,
   }) =>
       HoursState(
         hours: hours ?? this.hours,
@@ -53,11 +62,14 @@ class HoursState extends Equatable {
         saving: saving ?? this.saving,
         messageKey: messageKey ?? this.messageKey,
         messageTick: messageTick ?? this.messageTick,
+        failure: identical(failure, _unsetFailure)
+            ? this.failure
+            : failure as ApiFailure?,
       );
 
   @override
   List<Object?> get props =>
-      [hours, loading, failed, saving, messageKey, messageTick];
+      [hours, loading, failed, saving, messageKey, messageTick, failure];
 }
 
 class HoursCubit extends Cubit<HoursState> {
@@ -85,10 +97,12 @@ class HoursCubit extends Cubit<HoursState> {
                 }),
         loading: false,
         failed: false,
+        failure: null,
       ));
-    } catch (_) {
+    } catch (e) {
       if (isClosed) return;
-      emit(state.copyWith(loading: false, failed: true));
+      emit(state.copyWith(
+          loading: false, failed: true, failure: ApiFailure.from(e)));
     }
   }
 
