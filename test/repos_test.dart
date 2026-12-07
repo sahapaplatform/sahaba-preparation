@@ -84,7 +84,7 @@ class FakeSettingsRepo implements SettingsRepo {
   Future<Map<String, dynamic>?> subscription() async => {'id': 's1'};
 
   @override
-  Future<Map<String, dynamic>> billing() async => {'total_due': 10};
+  Future<Map<String, dynamic>> billing({int limit = 30, int offset = 0}) async => {'total_due': 10};
 }
 
 /// بيرجع null من غير أى فشل: الحالة الوحيدة اللى معناها «مفيش اشتراك».
@@ -93,7 +93,7 @@ class EmptySettingsRepo implements SettingsRepo {
   Future<Map<String, dynamic>?> subscription() async => null;
 
   @override
-  Future<Map<String, dynamic>> billing() async => {'total_due': 0};
+  Future<Map<String, dynamic>> billing({int limit = 30, int offset = 0}) async => {'total_due': 0};
 }
 
 /// بيرمى الخطأ المطلوب من نداء الاشتراك.
@@ -106,7 +106,7 @@ class FailingSettingsRepo implements SettingsRepo {
   Future<Map<String, dynamic>?> subscription() async => throw error;
 
   @override
-  Future<Map<String, dynamic>> billing() async => throw error;
+  Future<Map<String, dynamic>> billing({int limit = 30, int offset = 0}) async => throw error;
 }
 
 /// بيفشل أول مرة بس، عشان يتأكد إن «حاول تانى» بيرجع يحمّل.
@@ -123,7 +123,7 @@ class FlakySettingsRepo implements SettingsRepo {
   }
 
   @override
-  Future<Map<String, dynamic>> billing() async => {'total_due': 0};
+  Future<Map<String, dynamic>> billing({int limit = 30, int offset = 0}) async => {'total_due': 0};
 }
 
 /// الاشتراك بيرجع تمام، ونداء الحسابات بيفشل أول مرة بس.
@@ -134,7 +134,7 @@ class BillFailingSettingsRepo implements SettingsRepo {
   Future<Map<String, dynamic>?> subscription() async => {'id': 's1'};
 
   @override
-  Future<Map<String, dynamic>> billing() async {
+  Future<Map<String, dynamic>> billing({int limit = 30, int offset = 0}) async {
     if (!failed) {
       failed = true;
       throw ApiError('SERVER');

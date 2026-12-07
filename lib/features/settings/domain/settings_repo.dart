@@ -5,7 +5,9 @@ abstract class SettingsRepo {
   /// الاشتراك الحالى، أو null لو مفيش اشتراك.
   Future<Map<String, dynamic>?> subscription();
 
-  Future<Map<String, dynamic>> billing();
+  /// حركات دفتر الحساب: الـapi بيرجّع صفحة (limit/offset) ومعاها
+  /// entries_total / entries_has_more، عشان الشاشة تقول «معروض جزء» بدل ما تقصّ في السر.
+  Future<Map<String, dynamic>> billing({int limit = 30, int offset = 0});
 }
 
 /// التنفيذ الحقيقى فوق `Api.call`.
@@ -20,6 +22,7 @@ class ApiSettingsRepo implements SettingsRepo {
   }
 
   @override
-  Future<Map<String, dynamic>> billing() async =>
-      Map<String, dynamic>.from(await Api.call('GET', 'app/billing') as Map);
+  Future<Map<String, dynamic>> billing({int limit = 30, int offset = 0}) async =>
+      Map<String, dynamic>.from(
+          await Api.call('GET', 'app/billing?limit=$limit&offset=$offset') as Map);
 }

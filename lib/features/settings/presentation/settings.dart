@@ -177,7 +177,12 @@ class _SettingsView extends StatelessWidget {
                             ]),
                       ),
                     )
-                  : BillingCard(bill: state.bill, sub: state.sub),
+                  : BillingCard(
+                      bill: state.bill,
+                      sub: state.sub,
+                      loadPage: (offset) =>
+                          context.read<SettingsCubit>().entriesPage(offset),
+                    ),
             ),
             const SizedBox(height: AppSpacing.s12),
             Builder(builder: (context) {
