@@ -37,7 +37,23 @@ class _BlockPhoneView extends StatelessWidget {
         final cubit = context.read<BlockPhoneCubit>();
         final blocked = state.blockedId != null;
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (state.loading)
+          // مش عارفين حالة الرقم: بنقولها بصراحة + «حاول تاني»، بدل ما نعرض
+          // «حظر الرقم» والرقم أصلاً محظور.
+          if (state.unknown)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(
+                  child: Text(T.s('block_state_unknown'),
+                      style: TextStyle(
+                          fontSize: AppText.fs12_5,
+                          color: Theme.of(context).hintColor)),
+                ),
+                TextButton(
+                    onPressed: cubit.retry, child: Text(T.s('retry'))),
+              ]),
+            )
+          else if (state.loading)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
