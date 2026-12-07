@@ -9,11 +9,30 @@ import '../../../core/theme/theme.dart';
 // وapp/billing. اتفصل من settings.dart عشان يبقى قابل للعرض لوحده فى تست
 // السكرين شوت، وبيستقبل الخرايط جاهزة من غير ما يعرف حاجة عن الـcubit.
 
+/// اسم نوع الحركة بالعربي — نفس الاسم في الكارت وفي «شوف الكل».
+String billingKindAr(String k) => switch (k) {
+      'commission' => 'عمولة',
+      'fixed_fee' => 'رسم ثابت',
+      'over_cap_fee' => 'رسم تجاوز السقف',
+      'min_topup' => 'فرق الحد الأدنى',
+      'subscription_fee' => 'رسوم اشتراك',
+      'payment_fee' => 'رسوم بوابة الدفع',
+      'delivery_fee' => 'رسوم توصيل',
+      'food_credit' => 'تحصيل أونلاين',
+      'platform_discount' => 'خصم المنصة',
+      'adjustment' => 'تسوية',
+      'settlement' => 'دفعة اتسددت',
+      _ => k,
+    };
+
 class BillingCard extends StatelessWidget {
-  const BillingCard({super.key, required this.bill, this.sub});
+  const BillingCard({super.key, required this.bill, this.sub, this.loadPage});
 
   final Map<String, dynamic>? bill;
   final Map<String, dynamic>? sub;
+
+  /// بترجّع (صفحة حركات، فيه كمان؟) — بتيجى من الكيوبت، والكارت مش بيعرف الـapi.
+  final Future<(List<Map<String, dynamic>>, bool)> Function(int offset)? loadPage;
 
   num _n(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 
@@ -109,25 +128,45 @@ class BillingCard extends StatelessWidget {
                 style: const TextStyle(fontSize: AppText.fs15, fontWeight: FontWeight.w800, color: kInk)),
             children: _invoiceMonths(b, amt, dirColor, dirLabel),
           ),
+          // القص: الـapi بيرجّع صفحة بس. لو فيه أكتر، بنقول الكام من الكام
+          // ونفتح «شوف الكل» — بدل ما التاجر يفتكر إن دي كل حركاته.
+          if (_total(b) > _shown(b)) ...[
+            const Divider(height: 18),
+            Row(children: [
+              Expanded(
+                child: Text(
+                  '${T.s('entries_shown')} ${_shown(b)} ${T.s('entries_of')} ${_total(b)}',
+                  style: const TextStyle(fontSize: AppText.fs12_5, color: kMuted),
+                ),
+              ),
+              TextButton(
+                onPressed: loadPage == null ? null : () => _openAll(context),
+                child: Text(T.s('see_all')),
+              ),
+            ]),
+          ],
         ]),
       ),
     );
   }
 
-  String _kindAr(String k) => switch (k) {
-        'commission' => 'عمولة',
-        'fixed_fee' => 'رسم ثابت',
-        'over_cap_fee' => 'رسم تجاوز السقف',
-        'min_topup' => 'فرق الحد الأدنى',
-        'subscription_fee' => 'رسوم اشتراك',
-        'payment_fee' => 'رسوم بوابة الدفع',
-        'delivery_fee' => 'رسوم توصيل',
-        'food_credit' => 'تحصيل أونلاين',
-        'platform_discount' => 'خصم المنصة',
-        'adjustment' => 'تسوية',
-        'settlement' => 'دفعة اتسددت',
-        _ => k,
-      };
+  int _shown(Map<String, dynamic> b) =>
+      (b['entries'] as List?)?.length ?? 0;
+  int _total(Map<String, dynamic> b) {
+    final t = b['entries_total'];
+    return t is num ? t.toInt() : _shown(b);
+  }
+
+  Future<void> _openAll(BuildContext context) async {
+    final load = loadPage;
+    if (load == null) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _AllEntriesDialog(load: load, shown: _shown(bill!)),
+    );
+  }
+
+  String _kindAr(String k) => billingKindAr(k);
 
   // الشهور من حركات دفتر الحساب نفسها (الأحدث الأول)، وكل شهر فيه إجماليه وحركاته.
   // الشهور جاية من الـapi كـ[{month, total}] من الأحدث للأقدم، ومفيهاش الشهور
@@ -228,4 +267,100 @@ class BillingCard extends StatelessWidget {
     return out;
   }
 
+}
+
+// ===================== شوف الكل =====================
+// كل حركات الدفتر: بتتحمّل صفحة ورا صفحة من نفس `app/billing` بـoffset لحد ما
+// السيرفر يقول مفيش كمان. قراءة بس، ومفيش أي رقم بيتحسب هنا — الأرقام زي ما
+// السيرفر بعتها.
+class _AllEntriesDialog extends StatefulWidget {
+  const _AllEntriesDialog({required this.load, required this.shown});
+
+  final Future<(List<Map<String, dynamic>>, bool)> Function(int offset) load;
+  final int shown;
+
+  @override
+  State<_AllEntriesDialog> createState() => _AllEntriesDialogState();
+}
+
+class _AllEntriesDialogState extends State<_AllEntriesDialog> {
+  final List<Map<String, dynamic>> _rows = [];
+  bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAll();
+  }
+
+  Future<void> _loadAll() async {
+    var offset = 0;
+    // سقف أمان: ٢٠ صفحة (٢٠٠٠ قيد) — بعد كده نقول للمستخدم إن فيه أكتر.
+    for (var page = 0; page < 20; page++) {
+      try {
+        final (rows, more) = await widget.load(offset);
+        if (!mounted) return;
+        setState(() {
+          _rows.addAll(rows);
+          _loading = more && rows.isNotEmpty;
+        });
+        offset += rows.length;
+        if (!more || rows.isEmpty) break;
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _failed = true;
+          _loading = false;
+        });
+        return;
+      }
+    }
+    if (mounted && _loading) setState(() => _loading = false);
+  }
+
+  num _n(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
+  String _amt(num v) => '${v.abs().toStringAsFixed(2)} ${T.s('egp')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final day = intl.DateFormat('yyyy-MM-dd');
+    return AlertDialog(
+      title: Text('${T.s('invoices')} · ${_rows.isEmpty ? widget.shown : _rows.length}'),
+      content: SizedBox(
+        width: 520,
+        height: 460,
+        child: _loading && _rows.isEmpty
+            ? const Center(child: CircularProgressIndicator())
+            : _failed && _rows.isEmpty
+                ? Center(child: Text(T.s('bill_load_failed')))
+                : ListView.separated(
+                    itemCount: _rows.length,
+                    separatorBuilder: (_, _) => const Divider(height: 12),
+                    itemBuilder: (_, i) {
+                      final e = _rows[i];
+                      final v = _n(e['amount']);
+                      return Row(children: [
+                        Expanded(
+                          child: Text(
+                            '${e['created_at'] == null ? '' : day.format(DateTime.parse('${e['created_at']}').toLocal())}'
+                            ' · ${billingKindAr('${e['kind']}')}'
+                            '${e['order_number'] == null ? '' : ' · #${e['order_number']}'}',
+                            style: const TextStyle(fontSize: AppText.fs12_5, color: kMuted),
+                          ),
+                        ),
+                        Text('${v < 0 ? '+' : '-'}${_amt(v)}',
+                            style: TextStyle(
+                                fontSize: AppText.fs12_5,
+                                fontWeight: FontWeight.w600,
+                                color: v < 0 ? kBrand : kDanger)),
+                      ]);
+                    },
+                  ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(T.s('close'))),
+      ],
+    );
+  }
 }

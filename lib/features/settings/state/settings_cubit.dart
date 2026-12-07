@@ -168,6 +168,17 @@ class SettingsCubit extends Cubit<SettingsState> {
     await _loadBill();
   }
 
+  /// صفحة حركات إضافية لشاشة «شوف الكل»: بتيجى من نفس `app/billing` بـoffset،
+  /// ومبتلمسش الأرقام اللي فى الكارت (الكارت بيفضل على أحدث ٣٠ قيد).
+  Future<(List<Map<String, dynamic>>, bool)> entriesPage(int offset) async {
+    final b = await _repo.billing(limit: 100, offset: offset);
+    final list = (b['entries'] as List?)?.cast<Map>() ?? const <Map>[];
+    return (
+      list.map(Map<String, dynamic>.from).toList(),
+      b['entries_has_more'] == true,
+    );
+  }
+
   /// كارت الحسابات: قراءة واحدة. الفشل بيتسجّل فى الحالة عشان الشاشة تقول
   /// «مقدرناش نجيب حسابك»، مش تختفى.
   Future<void> _loadBill() async {

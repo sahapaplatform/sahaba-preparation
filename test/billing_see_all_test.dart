@@ -1,0 +1,80 @@
+// «شوف الكل» في كارت الحسابات: لما الـapi يرجّع صفحة أصغر من العدد الحقيقي،
+// الكارت يقول الكام من الكام ويفتح شاشة بكل الحركات. الأرقام نفسها مبتتحسبش هنا.
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:restaurant/core/constants/i18n.dart' as app;
+import 'package:restaurant/features/settings/presentation/billing_card.dart';
+
+Map<String, dynamic> _entry(int i) => {
+      'id': 'e$i',
+      'kind': 'commission',
+      'amount': -1.5,
+      'created_at': '2026-12-0${(i % 7) + 1}T10:00:00Z',
+      'order_number': 1000 + i,
+      'period_month': '2026-12-01',
+    };
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() {
+    app.T.lang = 'ar';
+    app.langNotifier.value = 'ar';
+  });
+
+  final bill = <String, dynamic>{
+    'balance': -92.91,
+    'month_total': -92.91,
+    'month_totals': {'commission': 92.91},
+    'delivered_orders': 11,
+    'months': [
+      {'month': '2026-12-01', 'total': -92.91},
+    ],
+    'entries': [for (var i = 0; i < 30; i++) _entry(i)],
+    'entries_total': 99,
+    'entries_has_more': true,
+  };
+  final sub = <String, dynamic>{'billing_type': 'commission'};
+
+  testWidgets('الكارت بيقول معروض ٣٠ من ٩٩ ويفتح شوف الكل', (tester) async {
+    var asked = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: BillingCard(
+            bill: bill,
+            sub: sub,
+            loadPage: (offset) async {
+              asked++;
+              return (<Map<String, dynamic>>[for (var i = 30; i < 99; i++) _entry(i)], false);
+            },
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('معروض'), findsOneWidget);
+    expect(find.text('شوف الكل'), findsOneWidget);
+
+    await tester.tap(find.text('شوف الكل'));
+    await tester.pumpAndSettle();
+    expect(asked, 1);
+    // العنوان بيقول عدد الحركات اللي اتحمّلت فعلاً من السيرفر
+    expect(find.textContaining('الفواتير ·'), findsOneWidget);
+  });
+
+  testWidgets('من غير entries_total مفيش سطر ولا زرار (الشكل القديم)', (tester) async {
+    final old = Map<String, dynamic>.from(bill)..remove('entries_total');
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: BillingCard(bill: old, sub: sub, loadPage: (o) async => (<Map<String, dynamic>>[], false)),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('شوف الكل'), findsNothing);
+  });
+}

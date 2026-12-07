@@ -222,7 +222,7 @@ class FakeSettingsRepo implements SettingsRepo {
   Future<Map<String, dynamic>?> subscription() async => _sub;
 
   @override
-  Future<Map<String, dynamic>> billing() async => _bill;
+  Future<Map<String, dynamic>> billing({int limit = 30, int offset = 0}) async => _bill;
 }
 
 class FakeBlockedPhonesRepo implements BlockedPhonesRepo {

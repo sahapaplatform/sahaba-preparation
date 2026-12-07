@@ -39,6 +39,10 @@ const Map<String, String> kArBilling = {
   'no_sub': 'مفيش اشتراك مسجل',
   'sub_load_failed': 'مقدرناش نجيب بيانات الاشتراك',
   'bill_load_failed': 'مقدرناش نجيب حسابك',
+  'entries_shown': 'معروض',
+  'entries_of': 'من',
+  'see_all': 'شوف الكل',
+  'close': 'إغلاق',
 };
 
 const Map<String, String> kEnBilling = {
@@ -80,4 +84,8 @@ const Map<String, String> kEnBilling = {
   'no_sub': 'No subscription on record',
   'sub_load_failed': "Couldn't load subscription details",
   'bill_load_failed': "Couldn't load your billing",
+  'entries_shown': 'Showing',
+  'entries_of': 'of',
+  'see_all': 'See all',
+  'close': 'Close',
 };
