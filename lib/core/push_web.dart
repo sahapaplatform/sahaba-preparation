@@ -12,7 +12,6 @@ import './i18n.dart';
 // the alarm loops loudly; when hidden, a browser notification pops too. A
 // locked phone or a closed browser cannot ring — that stays the APK's job.
 
-final navKey = GlobalKey<NavigatorState>();
 final orderEvents = StreamController<void>.broadcast();
 final ringingOrders = <String>{};
 
