@@ -1,19 +1,29 @@
 {
   "project_info": {
-    "project_number": "851719013407",
-    "project_id": "menue-df707",
-    "storage_bucket": "menue-df707.firebasestorage.app"
+    "project_number": "530805310788",
+    "project_id": "sahaba-cloud",
+    "storage_bucket": "sahaba-cloud.firebasestorage.app"
   },
+  "configuration_version": "1",
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:851719013407:android:d0843fc07e58f446c4412a",
-        "android_client_info": { "package_name": "app.menue.restaurant" }
+        "mobilesdk_app_id": "1:530805310788:android:bbab39c45a3eb233bc0311",
+        "android_client_info": {
+          "package_name": "app.menue.restaurant"
+        }
       },
       "oauth_client": [],
-      "api_key": [ { "current_key": "AIzaSyDZvcRDNtpsYFS-ZtXCLSEBczNimVtVYfI" } ],
-      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+      "api_key": [
+        {
+          "current_key": "AIzaSyC31VIvDowjzO8vHMnLqfS0FjdxXqN184g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
     }
-  ],
-  "configuration_version": "1"
+  ]
 }
