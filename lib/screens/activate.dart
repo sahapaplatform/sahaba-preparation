@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../core/theme/app_spacing.dart';
+import '../core/theme/app_text.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/constants/i18n.dart';
@@ -53,23 +56,23 @@ class _ActivateViewState extends State<_ActivateView> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppSpacing.s24),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Image.asset('assets/logo.png', height: 120),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.s16),
                       Text(T.s('activate_title'),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                              fontSize: 24, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 24),
+                              fontSize: AppText.fs24, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: AppSpacing.s24),
                       TextField(
                         controller: ctrl,
                         textAlign: TextAlign.center,
                         style:
-                            const TextStyle(fontSize: 20, letterSpacing: 2),
+                            const TextStyle(fontSize: AppText.fs20, letterSpacing: 2),
                         decoration: InputDecoration(
                           hintText: T.s('activate_hint'),
                           border: const OutlineInputBorder(),
@@ -79,14 +82,14 @@ class _ActivateViewState extends State<_ActivateView> {
                         onSubmitted: (_) =>
                             context.read<ActivateCubit>().activate(ctrl.text),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.s16),
                       FilledButton(
                         onPressed: (busy || ctrl.text.trim().isEmpty)
                             ? null
                             : () =>
                                 context.read<ActivateCubit>().activate(ctrl.text),
                         child: Padding(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(AppSpacing.s12),
                           child: busy
                               ? const SizedBox(
                                   height: 20,
@@ -94,7 +97,7 @@ class _ActivateViewState extends State<_ActivateView> {
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2))
                               : Text(T.s('activate_btn'),
-                                  style: const TextStyle(fontSize: 18)),
+                                  style: const TextStyle(fontSize: AppText.fs18)),
                         ),
                       ),
                     ],

@@ -159,13 +159,13 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
               width: 30,
               height: 30,
               decoration: BoxDecoration(
-                  color: kBrandSoft, borderRadius: BorderRadius.circular(9)),
+                  color: kBrandSoft, borderRadius: BorderRadius.circular(AppSizes.r9)),
               child: Icon(icon, size: 17, color: kBrand),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Text(t,
                 style: const TextStyle(
-                    fontSize: 14.5, fontWeight: FontWeight.w800, color: kInk)),
+                    fontSize: AppText.fs14_5, fontWeight: FontWeight.w800, color: kInk)),
           ]),
         );
 
@@ -174,7 +174,7 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
           child:
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(icon, size: 17, color: kMuted),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(child: child),
           ]),
         );
@@ -209,26 +209,26 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
-                    color: kBrandSoft, borderRadius: BorderRadius.circular(8)),
+                    color: kBrandSoft, borderRadius: BorderRadius.circular(AppSizes.r8)),
                 child: Text('${it['quantity']}×',
                     style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: AppText.fs13,
                         fontWeight: FontWeight.w800,
                         color: kBrand)),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Expanded(
                   child: Text(
                       '${it['name']}${it['variant'] != null ? ' (${it['variant']})' : ''}',
                       style: const TextStyle(
-                          fontSize: 14.5,
+                          fontSize: AppText.fs14_5,
                           fontWeight: FontWeight.w600,
                           height: 1.35,
                           color: kInk))),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(money(it['total_price']),
                   style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: AppText.fs14,
                       fontWeight: FontWeight.w700,
                       color: kInk)),
             ]),
@@ -239,9 +239,9 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                   Expanded(
                       child: Text('+ ${m['name']}',
                           style:
-                              const TextStyle(fontSize: 13, color: kMuted))),
+                              const TextStyle(fontSize: AppText.fs13, color: kMuted))),
                   Text(money(m['total_price']),
-                      style: const TextStyle(fontSize: 13, color: kMuted)),
+                      style: const TextStyle(fontSize: AppText.fs13, color: kMuted)),
                 ]),
               ),
             if ((it['notes'] ?? '').toString().isNotEmpty)
@@ -249,7 +249,7 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                 padding: const EdgeInsetsDirectional.only(top: 4, start: 44),
                 child: Text('${T.s('notes')}: ${it['notes']}',
                     style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: AppText.fs12_5,
                         fontWeight: FontWeight.w600,
                         color: Colors.deepOrange)),
               ),
@@ -276,22 +276,22 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                 width: 42,
                 height: 4,
                 decoration: BoxDecoration(
-                    color: kLine, borderRadius: BorderRadius.circular(2)),
+                    color: kLine, borderRadius: BorderRadius.circular(AppSizes.r2)),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.s14),
             Row(children: [
               Expanded(
                 child: Text('${T.s('order')} #${o['order_number']}',
                     style: const TextStyle(
-                        fontSize: 22,
+                        fontSize: AppText.fs22,
                         fontWeight: FontWeight.w800,
                         color: kInk)),
               ),
               statusPill(stLabel(status), statusColor('$status'),
-                  fontSize: 12.5),
+                  fontSize: AppText.fs12_5),
             ]),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             Row(children: [
               Icon(
                   o['order_type'] == 'pickup'
@@ -299,20 +299,20 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                       : Icons.delivery_dining,
                   size: 16,
                   color: kMuted),
-              const SizedBox(width: 5),
+              const SizedBox(width: AppSpacing.s5),
               Text(
                   o['order_type'] == 'pickup'
                       ? T.s('pickup')
                       : T.s('delivery'),
                   style: const TextStyle(
-                      fontSize: 13.5,
+                      fontSize: AppText.fs13_5,
                       fontWeight: FontWeight.w600,
                       color: kMuted)),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               const Icon(Icons.access_time, size: 15, color: kMuted),
-              const SizedBox(width: 5),
+              const SizedBox(width: AppSpacing.s5),
               Text(fmtTime(o['created_at']),
-                  style: const TextStyle(fontSize: 13, color: kMuted)),
+                  style: const TextStyle(fontSize: AppText.fs13, color: kMuted)),
             ]),
 
             // ---- customer ----
@@ -321,7 +321,7 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
               margin: EdgeInsets.zero,
               child: Padding(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s10),
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -329,7 +329,7 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                           Icons.badge_outlined,
                           Text('${o['customer_name']}',
                               style: const TextStyle(
-                                  fontSize: 15,
+                                  fontSize: AppText.fs15,
                                   fontWeight: FontWeight.w700,
                                   color: kInk))),
                       infoRow(
@@ -337,14 +337,14 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                           Text('${o['customer_phone']}',
                               textDirection: TextDirection.ltr,
                               style: const TextStyle(
-                                  fontSize: 14, color: kInk))),
+                                  fontSize: AppText.fs14, color: kInk))),
                       if (o['order_type'] == 'delivery' &&
                           addressParts.isNotEmpty)
                         infoRow(
                             Icons.location_on_outlined,
                             Text(addressParts,
                                 style: const TextStyle(
-                                    fontSize: 13.5,
+                                    fontSize: AppText.fs13_5,
                                     height: 1.5,
                                     color: kInk))),
                       Align(
@@ -360,21 +360,21 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
               Container(
                 margin: const EdgeInsets.only(top: 10),
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
                 decoration: BoxDecoration(
                   color: Colors.amber.shade50,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppSizes.r12),
                   border: Border.all(color: Colors.amber.shade200),
                 ),
                 child:
                     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.sticky_note_2_outlined,
                       size: 17, color: Colors.amber.shade800),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                       child: Text(customerNotes,
                           style: TextStyle(
-                              fontSize: 13.5,
+                              fontSize: AppText.fs13_5,
                               height: 1.45,
                               color: Colors.amber.shade900))),
                 ]),
@@ -383,18 +383,18 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
             if (cancelReason.isNotEmpty)
               Container(
                 margin: const EdgeInsets.only(top: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
                 decoration: BoxDecoration(
                   color: Colors.red.shade50,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppSizes.r12),
                   border: Border.all(color: Colors.red.shade100),
                 ),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.cancel_outlined, size: 17, color: Colors.red.shade700),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                       child: Text('${T.s('cancel_reason')}: $cancelReason',
-                          style: TextStyle(fontSize: 13.5, height: 1.45, color: Colors.red.shade800))),
+                          style: TextStyle(fontSize: AppText.fs13_5, height: 1.45, color: Colors.red.shade800))),
                 ]),
               ),
 
@@ -402,18 +402,18 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(top: 10),
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppSpacing.s12),
                 decoration: BoxDecoration(
                   color: Colors.orange.shade50,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppSizes.r12),
                   border: Border.all(color: Colors.orange.shade200),
                 ),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.two_wheeler_rounded, size: 18, color: Colors.orange.shade800),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                       child: Text(T.s('needs_courier'),
-                          style: TextStyle(fontSize: 13.5, height: 1.45, color: Colors.orange.shade900))),
+                          style: TextStyle(fontSize: AppText.fs13_5, height: 1.45, color: Colors.orange.shade900))),
                 ]),
               ),
 
@@ -422,14 +422,14 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                 padding: const EdgeInsets.only(top: 10),
                 child: Row(children: [
                   const Icon(Icons.two_wheeler_rounded, size: 20, color: kBrand),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Text('${T.s('courier')}: ${o['courier_name']}',
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: kInk)),
-                  const SizedBox(width: 10),
+                      style: const TextStyle(fontSize: AppText.fs13_5, fontWeight: FontWeight.w800, color: kInk)),
+                  const SizedBox(width: AppSpacing.s10),
                   Directionality(
                       textDirection: TextDirection.ltr,
                       child: SelectableText('${o['courier_phone'] ?? ''}',
-                          style: const TextStyle(fontSize: 13.5, color: kMuted))),
+                          style: const TextStyle(fontSize: AppText.fs13_5, color: kMuted))),
                 ]),
               ),
 
@@ -437,10 +437,10 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(top: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(colors: [kBrandTint, kBrandSoft]),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppSizes.r14),
                   border: Border.all(color: kBrand.withOpacity(0.22)),
                 ),
                 child: Row(children: [
@@ -450,13 +450,13 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                     decoration: const BoxDecoration(color: kBrand, shape: BoxShape.circle),
                     child: const Icon(Icons.vpn_key_rounded, size: 18, color: Colors.white),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.s10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(T.s('pickup_code'),
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: kInk)),
+                          style: const TextStyle(fontSize: AppText.fs13, fontWeight: FontWeight.w800, color: kInk)),
                       Text(T.s('pickup_code_hint'),
-                          style: const TextStyle(fontSize: 11.5, color: kMuted)),
+                          style: const TextStyle(fontSize: AppText.fs11_5, color: kMuted)),
                     ]),
                   ),
                   Directionality(
@@ -472,11 +472,11 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(AppSizes.r8),
                               border: Border.all(color: kBrand.withOpacity(0.25)),
                             ),
                             child: Text(ch,
-                                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: kBrand)),
+                                style: const TextStyle(fontSize: AppText.fs19, fontWeight: FontWeight.w800, color: kBrand)),
                           ),
                       ],
                     ),
@@ -488,27 +488,27 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(top: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
                 decoration: BoxDecoration(
                   color: Colors.orange.shade50,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppSizes.r14),
                   border: Border.all(color: Colors.orange.shade200),
                 ),
                 child: Row(children: [
                   Icon(Icons.assignment_return_outlined, size: 20, color: Colors.orange.shade800),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.s10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(T.s('return_code'),
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: kInk)),
+                          style: const TextStyle(fontSize: AppText.fs13, fontWeight: FontWeight.w800, color: kInk)),
                       Text(T.s('return_code_hint'),
-                          style: const TextStyle(fontSize: 11.5, color: kMuted)),
+                          style: const TextStyle(fontSize: AppText.fs11_5, color: kMuted)),
                     ]),
                   ),
                   Directionality(
                     textDirection: TextDirection.ltr,
                     child: Text(returnCode,
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 3, color: Colors.orange.shade900)),
+                        style: TextStyle(fontSize: AppText.fs22, fontWeight: FontWeight.w800, letterSpacing: 3, color: Colors.orange.shade900)),
                   ),
                 ]),
               ),
@@ -519,7 +519,7 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
               margin: EdgeInsets.zero,
               child: Padding(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                    const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s5),
                 child: Column(children: itemTiles()),
               ),
             ),
@@ -530,7 +530,7 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
               margin: EdgeInsets.zero,
               child: Padding(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s12),
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -547,11 +547,11 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                               color: kBrand),
                           label: Text(methodLabel,
                               style: const TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w600)),
+                                  fontSize: AppText.fs13, fontWeight: FontWeight.w600)),
                           backgroundColor: kBrandTint,
                           side: BorderSide.none,
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(999)),
+                              borderRadius: BorderRadius.circular(AppSizes.pill)),
                         ),
                         // الكاش بيتقفل لوحده عند التسليم، فالشيت لازم يبان فيه إن الطلب مدفوع
                         if ('${o['payment_status']}' == 'paid')
@@ -560,15 +560,15 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                                 size: 16, color: kBrand),
                             label: Text(T.s('paid'),
                                 style: const TextStyle(
-                                    fontSize: 13,
+                                    fontSize: AppText.fs13,
                                     fontWeight: FontWeight.w600)),
                             backgroundColor: kBrandTint,
                             side: BorderSide.none,
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(999)),
+                                borderRadius: BorderRadius.circular(AppSizes.pill)),
                           ),
                       ]),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.s12),
                       totalRow(T.s('subtotal'), money(o['subtotal'])),
                       if (numOf(o['delivery_fee']) != 0)
                         totalRow(
@@ -604,9 +604,9 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
 
             // ---- actions ----
             if (isOpen) ...[
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.s18),
               for (var i = 0; i < actionButtons.length; i++) ...[
-                if (i > 0) const SizedBox(height: 8),
+                if (i > 0) const SizedBox(height: AppSpacing.s8),
                 actionButtons[i],
               ],
               if (cancelAllowed && !sheet.cancelling)
@@ -619,7 +619,7 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                               fontWeight: FontWeight.w600))),
                 ),
               if (cancelAllowed && sheet.cancelling) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.s10),
                 TextField(
                   controller: _reason,
                   autofocus: true,
@@ -627,14 +627,14 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                       hintText: T.s('cancel_reason'),
                       border: const OutlineInputBorder()),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 Row(children: [
                   Expanded(
                     child: OutlinedButton(
                         onPressed: () => context.read<OrderSheetCubit>().cancelBack(),
                         child: Text(T.s('back'))),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                     child: FilledButton(
                         onPressed: _confirmCancel,
@@ -645,7 +645,7 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
                 ]),
               ],
             ] else
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
           ]),
         ),
       ),

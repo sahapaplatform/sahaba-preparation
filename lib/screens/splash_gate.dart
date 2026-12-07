@@ -30,7 +30,7 @@ class SplashGate extends StatelessWidget {
                       const SizedBox(height: 22),
                       Text(T.s('app_name'),
                           style: const TextStyle(
-                              fontSize: 18,
+                              fontSize: AppText.fs18,
                               fontWeight: FontWeight.w800,
                               color: kInk)),
                       const SizedBox(height: 26),

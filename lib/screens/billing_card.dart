@@ -51,52 +51,52 @@ class BillingCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             const Icon(Icons.receipt_long, size: 20, color: kBrand),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Text(T.s('billing'),
                 style: const TextStyle(
-                    fontSize: 17, fontWeight: FontWeight.w800, color: kInk)),
+                    fontSize: AppText.fs17, fontWeight: FontWeight.w800, color: kInk)),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(AppSpacing.s14),
             decoration: BoxDecoration(
               color: dirColor(balance).withOpacity(0.08),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppSizes.r14),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(dirLabel(balance),
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: dirColor(balance))),
+                  style: TextStyle(fontSize: AppText.fs14, fontWeight: FontWeight.w700, color: dirColor(balance))),
               if (balance != 0) ...[
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.s2),
                 Text(amt(balance),
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: dirColor(balance))),
+                    style: TextStyle(fontSize: AppText.fs24, fontWeight: FontWeight.w800, color: dirColor(balance))),
               ],
             ]),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(T.s('month_net'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk)),
+            Text(T.s('month_net'), style: const TextStyle(fontSize: AppText.fs14, fontWeight: FontWeight.w700, color: kInk)),
             Text(monthTotal == 0 ? '0.00 ${T.s('egp')}' : '${dirLabel(monthTotal)}: ${amt(monthTotal)}',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: dirColor(monthTotal))),
+                style: TextStyle(fontSize: AppText.fs14, fontWeight: FontWeight.w800, color: dirColor(monthTotal))),
           ]),
           for (final r in rows)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Flexible(child: Text(r.key, style: const TextStyle(fontSize: 13, color: kMuted))),
+                Flexible(child: Text(r.key, style: const TextStyle(fontSize: AppText.fs13, color: kMuted))),
                 // Store owner's point of view: the ledger is Sahaba's (positive = restaurant owes), so flip the sign here.
                 Text('${r.value < 0 ? '+' : '-'}${amt(r.value)}',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: r.value < 0 ? kBrand : kDanger)),
+                    style: TextStyle(fontSize: AppText.fs13, fontWeight: FontWeight.w600, color: r.value < 0 ? kBrand : kDanger)),
               ]),
             ),
           const Divider(height: 22),
-          Text('${T.s('delivered_month')}: ${b['delivered_orders'] ?? 0}', style: const TextStyle(fontSize: 13, color: kMuted)),
-          if (cap != null) Text('${T.s('cap_usage')}: ${used ?? 0} / $cap', style: const TextStyle(fontSize: 13, color: kMuted)),
+          Text('${T.s('delivered_month')}: ${b['delivered_orders'] ?? 0}', style: const TextStyle(fontSize: AppText.fs13, color: kMuted)),
+          if (cap != null) Text('${T.s('cap_usage')}: ${used ?? 0} / $cap', style: const TextStyle(fontSize: AppText.fs13, color: kMuted)),
           const Divider(height: 22),
           // الفواتير: حركات دفتر الحساب مجمّعة بالشهر. قراءة بس من نفس نداء app/billing.
           ExpansionTile(
@@ -106,7 +106,7 @@ class BillingCard extends StatelessWidget {
             collapsedShape: const Border(),
             leading: const Icon(Icons.description_outlined, size: 20, color: kBrand),
             title: Text(T.s('invoices'),
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kInk)),
+                style: const TextStyle(fontSize: AppText.fs15, fontWeight: FontWeight.w800, color: kInk)),
             children: _invoiceMonths(b, amt, dirColor, dirLabel),
           ),
         ]),
@@ -153,7 +153,7 @@ class BillingCard extends StatelessWidget {
       return [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Text(T.s('no_invoices'), style: const TextStyle(color: kMuted, fontSize: 13)),
+          child: Text(T.s('no_invoices'), style: const TextStyle(color: kMuted, fontSize: AppText.fs13)),
         ),
       ];
     }
@@ -180,12 +180,12 @@ class BillingCard extends StatelessWidget {
         title: Row(children: [
           Expanded(
             child: Text(k,
-                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: kInk)),
+                style: const TextStyle(fontSize: AppText.fs13_5, fontWeight: FontWeight.w800, color: kInk)),
           ),
           // الشهور اللى مفيهاش حركات بتتعرض رمادى عشان متتلخبطش مع رقم حقيقى.
           Text(total == 0 ? '0.00 ${T.s('egp')}' : '${dirLabel(total)}: ${amt(total)}',
               style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppText.fs12_5,
                   fontWeight: FontWeight.w800,
                   color: total == 0 ? kMuted : dirColor(total))),
         ]),
@@ -194,7 +194,7 @@ class BillingCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(T.s('invoice_no_activity'),
-                      style: const TextStyle(fontSize: 12.5, color: kMuted)),
+                      style: const TextStyle(fontSize: AppText.fs12_5, color: kMuted)),
                 ),
               ]
             : [
@@ -206,7 +206,7 @@ class BillingCard extends StatelessWidget {
                         child: Text(
                           '${e['created_at'] == null ? '' : day.format(DateTime.parse('${e['created_at']}').toLocal())} · ${_kindAr('${e['kind']}')}'
                           '${e['order_number'] == null ? '' : ' · #${e['order_number']}'}',
-                          style: const TextStyle(fontSize: 12.5, color: kMuted),
+                          style: const TextStyle(fontSize: AppText.fs12_5, color: kMuted),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -216,7 +216,7 @@ class BillingCard extends StatelessWidget {
                         // نفس منظور صاحب المتجر: الموجب فى الدفتر = عليه، فبيتعرض بالسالب.
                         return Text('${v < 0 ? '+' : '-'}${amt(v)}',
                             style: TextStyle(
-                                fontSize: 12.5,
+                                fontSize: AppText.fs12_5,
                                 fontWeight: FontWeight.w600,
                                 color: v < 0 ? kBrand : kDanger));
                       }),

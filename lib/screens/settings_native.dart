@@ -1,5 +1,8 @@
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:flutter/material.dart';
+
+import '../core/theme/app_spacing.dart';
+import '../core/theme/app_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/i18n.dart';
@@ -30,11 +33,11 @@ class PushDiagRows extends StatelessWidget {
               children: [
                 Text('${r[0]}:',
                     style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: Text(r[1],
                       style:
-                          const TextStyle(fontSize: 13.5, height: 1.35)),
+                          const TextStyle(fontSize: AppText.fs13_5, height: 1.35)),
                 ),
               ],
             ),

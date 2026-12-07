@@ -52,7 +52,7 @@ class _OrdersView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
               child: Text(T.s('offline_banner'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12.5, color: kAmberInk)),
+                  style: const TextStyle(fontSize: AppText.fs12_5, color: kAmberInk)),
             ),
           if (state.planInfo?['cap_reached'] == true)
             Container(
@@ -63,7 +63,7 @@ class _OrdersView extends StatelessWidget {
                   T.s('cap_banner')
                       .replaceAll('{n}', '${state.planInfo!['monthly_order_cap'] ?? ''}'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12.5, color: kDangerInk)),
+                  style: const TextStyle(fontSize: AppText.fs12_5, color: kDangerInk)),
             ),
           _pillBar(context, state),
           Expanded(child: _ordersBody(context, state, cubit)),
@@ -91,10 +91,10 @@ class _OrdersView extends StatelessWidget {
         ? ListView(children: [
             const SizedBox(height: 140),
             const Icon(Icons.receipt_long, size: 56, color: kLine),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Center(
                 child: Text(T.s('no_orders'),
-                    style: const TextStyle(fontSize: 15, color: kMuted))),
+                    style: const TextStyle(fontSize: AppText.fs15, color: kMuted))),
           ])
         : ListView.builder(
             itemCount: list.length,
@@ -135,7 +135,7 @@ class _OrdersView extends StatelessWidget {
             return Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: InkWell(
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(AppSizes.pill),
                 onTap: () => context.read<OrdersCubit>().selectTab(i),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
@@ -143,7 +143,7 @@ class _OrdersView extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
                     color: sel ? c.withValues(alpha: .12) : Colors.white,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(AppSizes.pill),
                     border: Border.all(color: sel ? c : kLine),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -152,24 +152,24 @@ class _OrdersView extends StatelessWidget {
                         height: 8,
                         decoration:
                             BoxDecoration(color: c, shape: BoxShape.circle)),
-                    const SizedBox(width: 7),
+                    const SizedBox(width: AppSpacing.s7),
                     Text(T.s(key),
                         style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppText.fs13_5,
                             fontWeight:
                                 sel ? FontWeight.w700 : FontWeight.w500,
                             color: sel ? c : kMuted)),
                     if (count > 0) ...[
-                      const SizedBox(width: 7),
+                      const SizedBox(width: AppSpacing.s7),
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 7, vertical: 1),
                         decoration: BoxDecoration(
                             color: sel ? c : kLine,
-                            borderRadius: BorderRadius.circular(999)),
+                            borderRadius: BorderRadius.circular(AppSizes.pill)),
                         child: Text('$count',
                             style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppText.fs11,
                                 fontWeight: FontWeight.w700,
                                 color: sel ? Colors.white : kMuted)),
                       ),

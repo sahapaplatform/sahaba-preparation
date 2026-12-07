@@ -59,45 +59,45 @@ class _SettingsView extends StatelessWidget {
         final sub = state.sub;
         return Scaffold(
           appBar: brandedAppBar(T.s('settings')),
-          body: ListView(padding: const EdgeInsets.all(12), children: [
+          body: ListView(padding: const EdgeInsets.all(AppSpacing.s12), children: [
             Card(
               child: ListTile(
                 leading: Container(
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                      color: kBrandTint, borderRadius: BorderRadius.circular(12)),
+                      color: kBrandTint, borderRadius: BorderRadius.circular(AppSizes.r12)),
                   child: const Icon(Icons.store, color: kBrand),
                 ),
                 title: Text(restaurantName,
                     style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Builder(builder: (context) {
               if (state.accountsHidden) return const SizedBox.shrink();
               final c = subColor(sub);
               return Card(
                 color: c.withValues(alpha: 0.05),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppSizes.r16),
                   side: BorderSide(color: c.withValues(alpha: 0.35)),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpacing.s16),
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(children: [
                           Icon(Icons.workspace_premium, size: 20, color: c),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                           Text(T.s('subscription'),
                               style: const TextStyle(
-                                  fontSize: 17,
+                                  fontSize: AppText.fs17,
                                   fontWeight: FontWeight.w800,
                                   color: kInk)),
                         ]),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpacing.s10),
                         if (state.loading)
                           const Center(child: CircularProgressIndicator())
                         else if (sub == null)
@@ -112,21 +112,21 @@ class _SettingsView extends StatelessWidget {
                             ),
                             statusPill(subStatus(sub['status']), c),
                           ]),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSpacing.s6),
                           Text(
                               '${T.s('sub_start')}: ${df.format(DateTime.parse(sub['starts_at']).toLocal())}',
-                              style: const TextStyle(color: kMuted, fontSize: 13.5)),
+                              style: const TextStyle(color: kMuted, fontSize: AppText.fs13_5)),
                           Text(
                               '${T.s('sub_end')}: ${df.format(DateTime.parse(sub['ends_at']).toLocal())}',
-                              style: const TextStyle(color: kMuted, fontSize: 13.5)),
+                              style: const TextStyle(color: kMuted, fontSize: AppText.fs13_5)),
                           Text(
                               '${T.s('sub_duration')}: ${sub['duration_days']} ${T.s('day_unit')}',
-                              style: const TextStyle(color: kMuted, fontSize: 13.5)),
-                          const SizedBox(height: 4),
+                              style: const TextStyle(color: kMuted, fontSize: AppText.fs13_5)),
+                          const SizedBox(height: AppSpacing.s4),
                           Text(
                               '${T.s('days_left')}: ${sub['days_left']} ${T.s('day_unit')}',
                               style: TextStyle(
-                                  fontSize: 15,
+                                  fontSize: AppText.fs15,
                                   fontWeight: FontWeight.w800,
                                   color: c)),
                         ],
@@ -138,7 +138,7 @@ class _SettingsView extends StatelessWidget {
               padding: const EdgeInsets.only(top: 12),
               child: BillingCard(bill: state.bill, sub: state.sub),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Builder(builder: (context) {
               final tiles = nativeSettingsTiles(context,
                   () => context.read<SettingsCubit>().refreshTiles());

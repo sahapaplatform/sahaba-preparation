@@ -42,7 +42,7 @@ class _ItemsView extends StatelessWidget {
   Widget _thumb(dynamic it) {
     final url = '${it['image_url'] ?? ''}';
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppSizes.r12),
       child: url.isEmpty
           ? Container(
               width: 52,
@@ -67,21 +67,21 @@ class _ItemsView extends StatelessWidget {
     final groups = (it['modifier_groups'] as List?) ?? [];
     final off = it['is_available'] != true;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s5),
       child: Card(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 4, 10),
           child: Column(children: [
             Row(children: [
               _thumb(it),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(it['name'],
                           style: TextStyle(
-                              fontSize: 15.5,
+                              fontSize: AppText.fs15_5,
                               fontWeight: FontWeight.w700,
                               color: off ? kMuted : kInk,
                               decoration:
@@ -89,7 +89,7 @@ class _ItemsView extends StatelessWidget {
                       if ('${it['price'] ?? ''}'.isNotEmpty)
                         Text(_money(it['price']),
                             style: const TextStyle(
-                                fontSize: 13.5,
+                                fontSize: AppText.fs13_5,
                                 fontWeight: FontWeight.w700,
                                 color: kBrand)),
                     ]),
@@ -103,7 +103,7 @@ class _ItemsView extends StatelessWidget {
                 margin: const EdgeInsets.only(top: 6, right: 6),
                 decoration: BoxDecoration(
                   color: kBg,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppSizes.r12),
                 ),
                 child: Column(children: [
                   Padding(
@@ -112,7 +112,7 @@ class _ItemsView extends StatelessWidget {
                       Expanded(
                         child: Text('${g['name']}',
                             style: const TextStyle(
-                                fontSize: 12.5,
+                                fontSize: AppText.fs12_5,
                                 fontWeight: FontWeight.w800,
                                 color: kBrand)),
                       ),
@@ -132,14 +132,14 @@ class _ItemsView extends StatelessWidget {
                               children: [
                                 Text('${o['name']}',
                                     style: TextStyle(
-                                        fontSize: 14,
+                                        fontSize: AppText.fs14,
                                         color: o['is_active'] == true
                                             ? kInk
                                             : kMuted)),
                                 if (_price(o).isNotEmpty)
                                   Text(_price(o),
                                       style: const TextStyle(
-                                          fontSize: 12, color: kMuted)),
+                                          fontSize: AppText.fs12, color: kMuted)),
                               ]),
                         ),
                         Switch(
@@ -147,7 +147,7 @@ class _ItemsView extends StatelessWidget {
                             onChanged: (v) => cubit.toggleOption(o, v)),
                       ]),
                     ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                 ]),
               ),
           ]),
@@ -190,20 +190,20 @@ class _ItemsView extends StatelessWidget {
                                     Text(e.key,
                                         style: const TextStyle(
                                             fontWeight: FontWeight.w800,
-                                            fontSize: 16.5,
+                                            fontSize: AppText.fs16_5,
                                             color: kInk)),
-                                    const SizedBox(width: 8),
+                                    const SizedBox(width: AppSpacing.s8),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 8, vertical: 2),
                                       decoration: BoxDecoration(
                                         color: kBrandTint,
                                         borderRadius:
-                                            BorderRadius.circular(999),
+                                            BorderRadius.circular(AppSizes.pill),
                                       ),
                                       child: Text('${e.value.length}',
                                           style: const TextStyle(
-                                              fontSize: 12,
+                                              fontSize: AppText.fs12,
                                               fontWeight: FontWeight.w700,
                                               color: kBrand)),
                                     ),

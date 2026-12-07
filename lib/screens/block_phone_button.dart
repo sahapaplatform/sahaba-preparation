@@ -45,10 +45,10 @@ class _BlockPhoneView extends StatelessWidget {
                     width: 12,
                     height: 12,
                     child: CircularProgressIndicator(strokeWidth: 1.5)),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Text(T.s('checking'),
                     style: TextStyle(
-                        fontSize: 12.5, color: Theme.of(context).hintColor)),
+                        fontSize: AppText.fs12_5, color: Theme.of(context).hintColor)),
               ]),
             )
           else
@@ -60,19 +60,19 @@ class _BlockPhoneView extends StatelessWidget {
           if (state.ask)
             Container(
               margin: const EdgeInsets.only(top: 6),
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(AppSpacing.s10),
               decoration: BoxDecoration(
                   color: kDangerTint,
-                  borderRadius: BorderRadius.circular(10)),
+                  borderRadius: BorderRadius.circular(AppSizes.r10)),
               child:
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(T.s('block_confirm')),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Row(children: [
                   TextButton(
                       onPressed: cubit.cancelAsk,
                       child: Text(T.s('back'))),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   TextButton(
                       onPressed: cubit.toggle,
                       style: TextButton.styleFrom(foregroundColor: Colors.red),

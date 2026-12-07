@@ -46,17 +46,17 @@ class _HoursView extends StatelessWidget {
         (open ? hours[day]['opens_at'] : hours[day]['closes_at']).toString();
     final v = raw.length > 5 ? raw.substring(0, 5) : raw;
     return InkWell(
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(AppSizes.pill),
       onTap: () => _pickTime(context, day, open, raw),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s6),
         decoration: BoxDecoration(
           color: kBrandTint,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(AppSizes.pill),
         ),
         child: Text(v,
             style: const TextStyle(
-                fontSize: 13.5, fontWeight: FontWeight.w700, color: kBrand)),
+                fontSize: AppText.fs13_5, fontWeight: FontWeight.w700, color: kBrand)),
       ),
     );
   }
@@ -84,7 +84,7 @@ class _HoursView extends StatelessWidget {
                       child: TextButton(
                           onPressed: () => context.read<HoursCubit>().retry(),
                           child: Text(T.s('retry'))))
-                  : ListView(padding: const EdgeInsets.all(12), children: [
+                  : ListView(padding: const EdgeInsets.all(AppSpacing.s12), children: [
                       Card(
                         child: Column(children: [
                           for (var d = 0; d < 7; d++) ...[
@@ -98,7 +98,7 @@ class _HoursView extends StatelessWidget {
                                   width: 64,
                                   child: Text(days[d],
                                       style: TextStyle(
-                                          fontSize: 14.5,
+                                          fontSize: AppText.fs14_5,
                                           fontWeight: FontWeight.w700,
                                           color: hours[d]['is_closed'] == true
                                               ? kMuted
@@ -107,7 +107,7 @@ class _HoursView extends StatelessWidget {
                                 if (hours[d]['is_closed'] == true)
                                   Text(T.s('closed_day'),
                                       style: const TextStyle(
-                                          fontSize: 13.5,
+                                          fontSize: AppText.fs13_5,
                                           color: kMuted,
                                           fontStyle: FontStyle.italic))
                                 else ...[
@@ -131,7 +131,7 @@ class _HoursView extends StatelessWidget {
                           ],
                         ]),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: AppSpacing.s14),
                       FilledButton(
                           onPressed: state.saving
                               ? null
