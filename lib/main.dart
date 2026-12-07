@@ -1,17 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show PlatformDispatcher;
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import './app.dart';
 import './core/api.dart';
-import './core/secure_store.dart';
 import './core/i18n.dart';
 import './core/push.dart';
+import './core/secure_store.dart';
 import './core/theme.dart';
-import './screens/activate.dart';
-import './screens/home.dart';
 
 // ===================== app =====================
 
@@ -72,94 +69,5 @@ Future<void> main() async {
   }());
 }
 
-class SahabaApp extends StatelessWidget {
-  final bool activated;
-  final String? restaurantName;
-  final List<dynamic>? cachedOrders;
-  const SahabaApp(
-      {super.key,
-      required this.activated,
-      this.restaurantName,
-      this.cachedOrders});
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<String>(
-      valueListenable: langNotifier,
-      builder: (_, __, ___) => MaterialApp(
-        navigatorKey: navKey,
-      debugShowCheckedModeBanner: false,
-      title: T.s('app_name'),
-      locale: Locale(T.lang),
-      builder: (ctx, child) => Directionality(
-        textDirection: T.lang == 'ar' ? TextDirection.rtl : TextDirection.ltr,
-        child: child!,
-      ),
-      theme: buildAppTheme(),
-        home: SplashGate(
-          child: activated
-              ? HomeScreen(
-                  restaurantName: restaurantName ?? '',
-                  cachedOrders: cachedOrders)
-              : const ActivateScreen(),
-        ),
-      ),
-    );
-  }
-}
-
-
-// Branded splash: logo and name on the brand background for a moment, then a
-// fade into the app. Orders are already loading behind it (cached list paints
-// at once), so this never delays real work by more than ~1 second.
-class SplashGate extends StatefulWidget {
-  final Widget child;
-  const SplashGate({super.key, required this.child});
-  @override
-  State<SplashGate> createState() => _SplashGateState();
-}
-
-class _SplashGateState extends State<SplashGate> {
-  bool done = false;
-  Timer? t;
-  @override
-  void initState() {
-    super.initState();
-    t = Timer(const Duration(milliseconds: 1100), () {
-      if (mounted) setState(() => done = true);
-    });
-  }
-
-  @override
-  void dispose() {
-    t?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 350),
-      child: done
-          ? KeyedSubtree(key: const ValueKey('app'), child: widget.child)
-          : Scaffold(
-              key: const ValueKey('splash'),
-              backgroundColor: Colors.white,
-              body: Center(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Image.asset('assets/logo.png', height: 130),
-                  const SizedBox(height: 22),
-                  Text(T.s('app_name'),
-                      style: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.w800, color: kInk)),
-                  const SizedBox(height: 26),
-                  const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.4, color: kBrand)),
-                ]),
-              ),
-            ),
-    );
-  }
-}
+export './app.dart';
+export './screens/splash_gate.dart';

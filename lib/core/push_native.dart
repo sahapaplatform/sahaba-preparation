@@ -13,7 +13,6 @@ import './i18n.dart';
 // ===================== push =====================
 
 final flutterLocalNotifications = FlutterLocalNotificationsPlugin();
-final navKey = GlobalKey<NavigatorState>();
 final orderEvents = StreamController<void>.broadcast();
 
 // Orders the alarm is currently ringing for (foreground isolate). The alarm
