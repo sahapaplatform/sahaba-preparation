@@ -55,6 +55,11 @@ class ActivateCubit extends Cubit<ActivateState> {
 
   Future<void> activate(String code) async {
     if (state is ActivateBusy) return;
+    // كود فاضي مبيتبعتش للسيرفر: رسالة واضحة بدل ما الزرار يبان كأنه مش شغال.
+    if (code.trim().isEmpty) {
+      emit(const ActivateFailed('اكتب كود المتجر الأول'));
+      return;
+    }
     emit(const ActivateBusy());
     try {
       final j = await Api.call('POST', 'app/activate',
