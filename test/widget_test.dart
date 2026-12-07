@@ -82,7 +82,11 @@ void main() {
     await tester.pumpWidget(const app.SahabaApp(activated: false));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1300)); // past the splash
+    // الزرار مقفول والخانة فاضية (سلوك جديد)، وبيتفتح أول ما يتكتب كود.
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
     await tester.enterText(find.byType(TextField), 'nope');
+    await tester.pump();
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
     await tester.tap(find.text('تفعيل'));
     await tester.pump(); // busy
     await tester.pump(const Duration(seconds: 1)); // request fails in tests
