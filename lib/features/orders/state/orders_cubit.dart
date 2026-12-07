@@ -21,6 +21,33 @@ import '../../../core/services/secure_store.dart';
 /// مفتاح «مفيش قيمة» فى copyWith عشان نقدر نرجّع planInfo لـnull.
 const Object _unset = Object();
 
+/// حالات بتشيل الأوردر من قائمة المتجر على السيرفر: الـAPI بيرجّع
+/// (payment_status = 'paid' or payment_method = 'cash')، فأوردر كارت اتلغى
+/// واتعمل له استرداد بيختفى من رد السيرفر خالص — ولو اعتمدنا على الدمج بس
+/// الصف القديم بيفضل معروض كأنه «جديد» والمطعم بيحضّر أوردر ملغي.
+const goneOrderStatuses = {'cancelled', 'refund_pending', 'refunded'};
+
+/// بتطبّق حدث realtime واحد على القائمة: الكارت الملغي بيختفى فورًا، والكاش
+/// بيتقفل على حالته الجديدة (السيرفر بيرجّعه)، وأى حدث تانى بيرجّع القائمة
+/// زى ما هي — إعادة الجلب الكاملة اللى بعدها هى اللى بتصلّح الباقى.
+List<dynamic> applyOrderEvent(List<dynamic> orders, Map<String, dynamic>? rec) {
+  final st = rec?['status'];
+  final id = '${rec?['order_id'] ?? rec?['id'] ?? ''}';
+  if (st is! String || id.isEmpty || !goneOrderStatuses.contains(st)) {
+    return orders;
+  }
+  final i = orders.indexWhere((o) => '${(o as Map)['id']}' == id);
+  if (i < 0) return orders;
+  final row = orders[i] as Map;
+  final list = List<dynamic>.from(orders);
+  if ('${row['payment_method'] ?? ''}' == 'cash') {
+    list[i] = Map<String, dynamic>.from(row)..['status'] = st;
+  } else {
+    list.removeAt(i);
+  }
+  return list;
+}
+
 class OrdersState {
   const OrdersState({
     this.orders = const [],
@@ -89,12 +116,13 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
         path: 'app/realtime',
         token: () => _repo.token,
         prefKey: 'rt_refresh',
-        onChange: () => load(quiet: true));
+        onChange: _onRealtime);
     rt!.start();
   }
 
   final OrdersRepo _repo;
   Timer? poll;
+  Timer? _reloadTimer;
   StreamSubscription? sub;
   RealtimeFeed? rt;
   int _polls = 0;
@@ -199,6 +227,26 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
     }
   }
 
+  // حدث realtime: المقفول يتشال/يتقفل فورًا، وبعدها إعادة جلب كاملة بعد
+  // debounce قصير — الجلب الكامل بيستبدل القائمة كلها (orders = got) فمفيش
+  // صفوف قديمة بتفضل معلّقة. الجلب هنا quiet، فالشاشة مابتعملش spinner
+  // ومابترفّش: emit واحد بالقائمة الجديدة.
+  void _onRealtime(Map<String, dynamic>? rec) {
+    final next = applyOrderEvent(state.orders, rec);
+    if (!identical(next, state.orders)) {
+      if (next.length < state.orders.length) {
+        final goneId = '${rec?['order_id'] ?? rec?['id'] ?? ''}';
+        seenNew.remove(goneId);
+        unawaited(stopOrderAlarmFor(goneId));
+      }
+      if (!isClosed) emit(state.copyWith(orders: next));
+    }
+    _reloadTimer?.cancel();
+    _reloadTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (!isClosed) load(quiet: true, full: true);
+    });
+  }
+
   // Kept separate from the order list so a failed plan read never blocks orders.
   Future<void> _loadPlan() async {
     try {
@@ -248,6 +296,7 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
   Future<void> close() {
     WidgetsBinding.instance.removeObserver(this);
     poll?.cancel();
+    _reloadTimer?.cancel();
     sub?.cancel();
     rt?.stop();
     return super.close();

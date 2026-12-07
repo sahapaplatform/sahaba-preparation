@@ -23,8 +23,9 @@ class RealtimeFeed {
   /// Current app/courier token, read fresh on every attempt.
   final String? Function() token;
 
-  /// Called once per change that this device is allowed to see.
-  final void Function() onChange;
+  /// Called once per change that this device is allowed to see, with the new
+  /// order_events row when the server sent one (order_id + status).
+  final void Function(Map<String, dynamic>? record) onChange;
 
   /// Where this device keeps its Supabase refresh token.
   final String prefKey;
@@ -222,7 +223,7 @@ class RealtimeFeed {
     }
     final ev = d['event'];
     if (ev == 'postgres_changes') {
-      onChange();
+      onChange(_recordOf(d));
       return;
     }
     if (ev == 'phx_reply') {
@@ -240,6 +241,18 @@ class RealtimeFeed {
       final p = d['payload'];
       if (p is Map && p['status'] == 'error') _later();
     }
+  }
+
+  // الحدث بيوصّل صف order_events الجديد (order_id + status) جوه payload.data.record،
+  // والكيوبت بيستخدمه يشيل الأوردر الملغي على طول بدل ما يستنى الجلب الكامل.
+  Map<String, dynamic>? _recordOf(Map d) {
+    final p = d['payload'];
+    if (p is! Map) return null;
+    final data = p['data'];
+    if (data is! Map) return null;
+    final rec = data['record'];
+    if (rec is! Map) return null;
+    return Map<String, dynamic>.from(rec);
   }
 
   void _onClosed() {
