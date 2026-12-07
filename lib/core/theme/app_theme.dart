@@ -6,7 +6,9 @@ import './app_sizes.dart';
 
 import './app_colors.dart';
 
-ThemeData buildAppTheme() {
+/// ثيم التطبيق. [fontFamily] بيتغيّر فى الاختبارات بس (الـgoldens بتحتاج
+/// خط عربى حقيقى)، والقيمة الافتراضية هى اللى التطبيق شغال بيها.
+ThemeData buildAppTheme({String fontFamily = 'sans'}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: kBrand,
     primary: kBrand,
@@ -15,17 +17,20 @@ ThemeData buildAppTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    fontFamily: 'sans',
+    fontFamily: fontFamily,
     scaffoldBackgroundColor: kBg,
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: Colors.white,
       foregroundColor: kInk,
       elevation: 0,
       scrolledUnderElevation: 1,
       shadowColor: kLine,
       centerTitle: false,
-      titleTextStyle:
-          TextStyle(fontSize: AppText.fs19, fontWeight: FontWeight.w800, color: kInk),
+      titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: AppText.fs19,
+          fontWeight: FontWeight.w800,
+          color: kInk),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
@@ -46,17 +51,23 @@ ThemeData buildAppTheme() {
       iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
           color: states.contains(WidgetState.selected) ? kBrand : kMuted)),
       labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+          fontFamily: fontFamily,
           fontSize: AppText.fs12,
           fontWeight:
               states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
           color: states.contains(WidgetState.selected) ? kBrand : kMuted)),
     ),
-    tabBarTheme: const TabBarThemeData(
+    tabBarTheme: TabBarThemeData(
       labelColor: kBrand,
       unselectedLabelColor: kMuted,
-      labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.fs13_5),
-      unselectedLabelStyle:
-          TextStyle(fontWeight: FontWeight.w500, fontSize: AppText.fs13_5),
+      labelStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontWeight: FontWeight.w700,
+          fontSize: AppText.fs13_5),
+      unselectedLabelStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontWeight: FontWeight.w500,
+          fontSize: AppText.fs13_5),
       indicatorColor: kBrand,
       dividerColor: kLine,
     ),
@@ -72,7 +83,10 @@ ThemeData buildAppTheme() {
         backgroundColor: kBrand,
         foregroundColor: Colors.white,
         minimumSize: const Size(48, 46),
-        textStyle: const TextStyle(fontSize: AppText.fs15, fontWeight: FontWeight.w700),
+        textStyle: TextStyle(
+            fontFamily: fontFamily,
+            fontSize: AppText.fs15,
+            fontWeight: FontWeight.w700),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.r12)),
       ),
     ),
@@ -82,7 +96,7 @@ ThemeData buildAppTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
-      hintStyle: const TextStyle(color: kMuted),
+      hintStyle: TextStyle(fontFamily: fontFamily, color: kMuted),
       border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSizes.r14),
           borderSide: const BorderSide(color: kLine)),
@@ -105,24 +119,36 @@ ThemeData buildAppTheme() {
     dialogTheme: DialogThemeData(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.r20)),
-      titleTextStyle: const TextStyle(
-          fontSize: AppText.fs18, fontWeight: FontWeight.w800, color: kInk),
+      titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: AppText.fs18,
+          fontWeight: FontWeight.w800,
+          color: kInk),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     ),
-    listTileTheme: const ListTileThemeData(
+    listTileTheme: ListTileThemeData(
       iconColor: kMuted,
       textColor: kInk,
-      titleTextStyle: TextStyle(fontSize: AppText.fs15, fontWeight: FontWeight.w600, color: kInk),
-      subtitleTextStyle: TextStyle(fontSize: AppText.fs13, color: kMuted),
+      titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: AppText.fs15,
+          fontWeight: FontWeight.w600,
+          color: kInk),
+      subtitleTextStyle:
+          TextStyle(fontFamily: fontFamily, fontSize: AppText.fs13, color: kMuted),
     ),
     dividerTheme: const DividerThemeData(color: kLine, thickness: 1, space: 1),
     chipTheme: ChipThemeData(
       backgroundColor: kBrandTint,
-      labelStyle: const TextStyle(fontSize: AppText.fs12, fontWeight: FontWeight.w600, color: kInk),
+      labelStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: AppText.fs12,
+          fontWeight: FontWeight.w600,
+          color: kInk),
       side: BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.pill)),
     ),
