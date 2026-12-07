@@ -21,7 +21,7 @@ void main() {
   test('every UI string exists in Arabic and English', () {
     // A missing key renders as the raw key on screen, so check them all.
     const keys = [
-      'app_name','activate_title','activate_hint','activate_btn','activate_bad',
+      'app_name','activate_title','activate_hint','activate_btn','activate_bad','app_outdated',
       'orders','items','hours','settings','tab_new','tab_active','tab_last','tab_done',
       'no_orders','confirm','start_prep','ready','out_delivery','delivered','cancel',
       'cancel_reason','cash_collect','cash_due','paid','pending','pickup','delivery',
@@ -64,7 +64,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1300)); // past the splash
     expect(find.text('تفعيل التطبيق'), findsOneWidget);
-    expect(find.text('اكتب كود المتجر'), findsOneWidget);
+    expect(find.text('كود الاستقبال'), findsOneWidget);
     expect(find.text('تفعيل'), findsOneWidget);
     expect(Directionality.of(tester.element(find.text('تفعيل التطبيق'))),
         TextDirection.rtl);
@@ -73,7 +73,7 @@ void main() {
     // when it is recreated; the strings themselves must be translated.
     app.T.lang = 'en';
     expect(app.T.s('activate_title'), 'Activate app');
-    expect(app.T.s('activate_hint'), 'Enter store code');
+    expect(app.T.s('activate_hint'), 'Enter reception code');
     app.T.lang = 'ar';
   });
 
