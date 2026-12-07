@@ -113,9 +113,95 @@ class _SettingsView extends StatelessWidget {
           const Divider(height: 22),
           Text('${T.s('delivered_month')}: ${b['delivered_orders'] ?? 0}', style: const TextStyle(fontSize: 13, color: kMuted)),
           if (cap != null) Text('${T.s('cap_usage')}: ${used ?? 0} / $cap', style: const TextStyle(fontSize: 13, color: kMuted)),
+          const Divider(height: 22),
+          // الفواتير: حركات دفتر الحساب مجمّعة بالشهر. قراءة بس من نفس نداء app/billing.
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(bottom: 4),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            leading: const Icon(Icons.description_outlined, size: 20, color: kBrand),
+            title: Text(T.s('invoices'),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: kInk)),
+            children: _invoiceMonths(b, amt, dirColor, dirLabel),
+          ),
         ]),
       ),
     );
+  }
+
+  String _kindAr(String k) => switch (k) {
+        'commission' => 'عمولة',
+        'fixed_fee' => 'رسم ثابت',
+        'over_cap_fee' => 'رسم تجاوز السقف',
+        'min_topup' => 'فرق الحد الأدنى',
+        'subscription_fee' => 'رسوم اشتراك',
+        'payment_fee' => 'رسوم بوابة الدفع',
+        'delivery_fee' => 'رسوم توصيل',
+        'food_credit' => 'تحصيل أونلاين',
+        'platform_discount' => 'خصم المنصة',
+        'adjustment' => 'تسوية',
+        'settlement' => 'دفعة اتسددت',
+        _ => k,
+      };
+
+  // الشهور من حركات دفتر الحساب نفسها (الأحدث الأول)، وكل شهر فيه إجماليه وحركاته.
+  List<Widget> _invoiceMonths(
+      Map<String, dynamic> b, String Function(num) amt, Color Function(num) dirColor, String Function(num) dirLabel) {
+    final entries = (b['entries'] as List?)?.cast<Map>() ?? const <Map>[];
+    if (entries.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Text(T.s('no_invoices'), style: const TextStyle(color: kMuted, fontSize: 13)),
+        ),
+      ];
+    }
+    final byMonth = <String, List<Map<String, dynamic>>>{};
+    for (final e in entries) {
+      final m = '${e['period_month'] ?? ''}'.split('T').first;
+      byMonth.putIfAbsent(m, () => []).add(Map<String, dynamic>.from(e));
+    }
+    final months = byMonth.keys.toList()..sort((a, c) => c.compareTo(a));
+    final day = intl.DateFormat('yyyy-MM-dd');
+    return [
+      for (final m in months) ...[
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 2),
+          child: Row(children: [
+            Expanded(
+                child: Text(m.isEmpty ? '-' : m,
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: kInk))),
+            Builder(builder: (_) {
+              final sum = byMonth[m]!.fold<num>(0, (a, e) => a + _n(e['amount']));
+              return Text('${dirLabel(sum)}: ${amt(sum)}',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: dirColor(sum)));
+            }),
+          ]),
+        ),
+        for (final e in byMonth[m]!)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Row(children: [
+              Expanded(
+                child: Text(
+                  '${e['created_at'] == null ? '' : day.format(DateTime.parse('${e['created_at']}').toLocal())} · ${_kindAr('${e['kind']}')}'
+                  '${e['order_number'] == null ? '' : ' · #${e['order_number']}'}',
+                  style: const TextStyle(fontSize: 12.5, color: kMuted),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Builder(builder: (_) {
+                final v = _n(e['amount']);
+                // نفس منظور صاحب المتجر: الموجب فى الدفتر = عليه، فبيتعرض بالسالب.
+                return Text('${v < 0 ? '+' : '-'}${amt(v)}',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: v < 0 ? kBrand : kDanger));
+              }),
+            ]),
+          ),
+      ],
+    ];
   }
 
   String subStatus(String? s) =>
