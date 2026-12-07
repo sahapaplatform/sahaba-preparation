@@ -294,6 +294,22 @@ class _AllEntriesDialogState extends State<_AllEntriesDialog> {
     _loadAll();
   }
 
+  final Set<String> _seen = {};
+
+  /// بيضيف الصفحة وبيتجاهل أي قيد اتشاف قبل كده: الدفتر بيتحرك (قيود جديدة
+  /// بتنزل فوق)، فلو صفحة اتزحزحت ممكن ترجّع صف بنفسه تاني — من غير تكرار.
+  int _add(List<Map<String, dynamic>> rows) {
+    var added = 0;
+    for (final r in rows) {
+      final key = '${r['id'] ?? '${r['created_at']}|${r['kind']}|${r['amount']}|${r['order_number']}'}';
+      if (_seen.add(key)) {
+        _rows.add(r);
+        added++;
+      }
+    }
+    return added;
+  }
+
   Future<void> _loadAll() async {
     var offset = 0;
     // سقف أمان: ٢٠ صفحة (٢٠٠٠ قيد) — بعد كده نقول للمستخدم إن فيه أكتر.
@@ -302,7 +318,7 @@ class _AllEntriesDialogState extends State<_AllEntriesDialog> {
         final (rows, more) = await widget.load(offset);
         if (!mounted) return;
         setState(() {
-          _rows.addAll(rows);
+          _add(rows);
           _loading = more && rows.isNotEmpty;
         });
         offset += rows.length;

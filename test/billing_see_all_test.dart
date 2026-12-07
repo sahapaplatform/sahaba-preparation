@@ -65,6 +65,31 @@ void main() {
     expect(find.textContaining('الفواتير ·'), findsOneWidget);
   });
 
+  testWidgets('لو صفحة اتزحزحت ورجّعت صف موجود، مفيش تكرار', (tester) async {
+    var call = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: BillingCard(
+            bill: bill,
+            sub: sub,
+            loadPage: (offset) async {
+              call++;
+              if (call == 1) {
+                return (<Map<String, dynamic>>[for (var i = 0; i < 50; i++) _entry(i)], true);
+              }
+              return (<Map<String, dynamic>>[for (var i = 40; i < 99; i++) _entry(i)], false);
+            },
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('شوف الكل'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('الفواتير · 99'), findsOneWidget);
+  });
+
   testWidgets('من غير entries_total مفيش سطر ولا زرار (الشكل القديم)', (tester) async {
     final old = Map<String, dynamic>.from(bill)..remove('entries_total');
     await tester.pumpWidget(MaterialApp(
