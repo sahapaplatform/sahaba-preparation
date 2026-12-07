@@ -33,8 +33,6 @@ class _SettingsView extends StatelessWidget {
   final String restaurantName;
   const _SettingsView({required this.restaurantName});
 
-  num _n(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
-
   String subStatus(String? s) =>
       s == 'active' ? T.s('active') : s == 'expired' ? T.s('expired') : T.s('cancelled');
 
