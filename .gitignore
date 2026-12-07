@@ -56,3 +56,8 @@ android/app/sahaba-release.keystore
 
 # Vercel/Firebase build dist/ themselves (see build.sh); no longer committed
 /dist/
+
+
+# Local env files (never commit secrets)
+.env
+.env.*
