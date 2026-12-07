@@ -13,7 +13,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 // an error to the restaurant. The manual check from Settings answers in
 // Arabic either way: up to date, update available, or check failed.
 class Updater {
-  static const url = 'https://menue-df707.web.app/version.json';
+  static const url = 'https://sahaba-preparation-app.web.app/version.json';
   static bool _shown = false;
 
   static Future<Map<String, dynamic>?> _fetch() async {
