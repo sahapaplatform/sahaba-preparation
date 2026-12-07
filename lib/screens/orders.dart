@@ -219,22 +219,22 @@ class OrdersScreenState extends State<OrdersScreen>
         if (offline)
           Container(
             width: double.infinity,
-            color: const Color(0xFFFFF3E0),
+            color: kAmberSoft,
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
             child: Text(T.s('offline_banner'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF8A5A00))),
+                style: const TextStyle(fontSize: 12.5, color: kAmberInk)),
           ),
         if (planInfo?['cap_reached'] == true)
           Container(
             width: double.infinity,
-            color: const Color(0xFFFDECEC),
+            color: kDangerSoft,
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
             child: Text(
                 T.s('cap_banner')
                     .replaceAll('{n}', '${planInfo!['monthly_order_cap'] ?? ''}'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF9B1C1C))),
+                style: const TextStyle(fontSize: 12.5, color: kDangerInk)),
           ),
         _pillBar(),
         Expanded(child: _ordersBody()),

@@ -10,6 +10,14 @@ const kMuted = Color(0xFF6B7A71);
 const kLine = Color(0xFFE4EAE6); // hairline borders
 const kBg = Color(0xFFF4F7F5); // app background
 
+const kAmberSoft = Color(0xFFFFF3E0); // warning banner fill
+const kAmberInk = Color(0xFF8A5A00); // warning banner text
+const kDangerSoft = Color(0xFFFDECEC); // error banner fill
+const kDangerInk = Color(0xFF9B1C1C); // error banner text
+const kDanger = Color(0xFFDC2626); // destructive action / expired
+const kWarn = Color(0xFFD97706); // near-expiry
+const kDangerTint = Color(0xFFFEF2F2); // blocked-phone row fill
+
 // Order status colors (used by the orders tab and the order sheet pill).
 Color statusColor(String s) => switch (s) {
       'new' => const Color(0xFFD97706),
