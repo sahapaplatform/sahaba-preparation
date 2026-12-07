@@ -2,17 +2,21 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/material.dart';
+
+import './core/theme/app_spacing.dart';
+import './core/theme/app_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import './app.dart';
-import './core/api.dart';
-import './core/i18n.dart';
-import './core/push.dart';
-import './core/secure_store.dart';
-import './core/theme.dart';
+import './app/app.dart';
+import './core/di/locator.dart';
+import './core/network/api.dart';
+import './core/constants/i18n.dart';
+import './core/services/push.dart';
+import './core/services/secure_store.dart';
+import './core/theme/theme.dart';
 
-export './app.dart';
-export './screens/splash_gate.dart';
+export './app/app.dart';
+export './features/splash/presentation/splash_gate.dart';
 
 // ===================== app =====================
 
@@ -29,14 +33,16 @@ Future<void> main() async {
         color: Colors.transparent,
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.s16),
             child: Text(T.s('err_generic_pull'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: kMuted)),
+                style: const TextStyle(fontSize: AppText.fs14, color: kMuted)),
           ),
         ),
       );
   WidgetsFlutterBinding.ensureInitialized();
+  // تسجيل الـRepos مرة واحدة قبل أى كيوبت.
+  setupLocator();
   // One-time migration: tokens saved by older installs in
   // SharedPreferences move to secure storage, then the old keys are deleted.
   await SecureStore.migrateFromPrefs();

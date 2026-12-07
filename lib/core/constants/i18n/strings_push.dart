@@ -1,0 +1,23 @@
+// نصوص الإشعارات (عربى زى ما كانت، مش بتتبع T.s).
+const kPushNewOrders = 'طلبات جديدة';
+const kPushNewOrdersDesc = 'إشعار بصوت عالي عند وصول طلب جديد';
+const kPushOrderTitle = 'طلب جديد';
+const kPushOrderBody = 'وصلك طلب جديد';
+const kPushPermOff = 'إذن الإشعارات مش متفعل على النظام';
+const kPushConnected = 'الإشعارات متصلة وشغالة';
+const kPushNotConfigured = 'خدمة الإشعارات مش متظبطة';
+const kPushConnectedService = 'متصل بخدمة الإشعارات';
+const kPushLabelState = 'الحالة';
+const kPushLabelProject = 'المشروع';
+const kPushLabelApp = 'التطبيق';
+const kPushLabelKey = 'المفتاح';
+const kPushLabelDetails = 'التفاصيل';
+const kPushKeyPrefix = '\u200E...';
+const kPushFcmError = 'تعذر الاتصال بخدمة الإشعارات، هنحاول تاني';
+const kPushWebVersion = 'نسخة المتصفح — الطلبات بتتحدث تلقائيًا';
+const kPushWebStatus = 'نسخة المتصفح';
+const kPushWebDetails = 'الطلبات بتتحدث تلقائيًا، والإنذار بيرن وهي الصفحة مفتوحة';
+String pushAttemptNoReg(int i, int n) => 'محاولة ${i + 1}/$n: لسه مفيش تسجيل للإشعارات';
+String pushAttemptFailed(int i, int n, String err) => 'محاولة ${i + 1}/$n فشلت: $err';
+String pushTokenSaved(String at) => 'تمام: التوكن اتسجل $at';
+String pushRegFailed(String err) => 'فشل التسجيل: $err';

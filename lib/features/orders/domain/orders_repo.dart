@@ -1,0 +1,49 @@
+import '../../../core/network/api.dart';
+
+/// الواجهة اللى شاشة الطلبات بتكلّم بيها الـAPI.
+abstract class OrdersRepo {
+  /// الطلبات؛ لو [since] موجود بيجيب اللى اتغيّر بس من الوقت ده.
+  Future<Map<String, dynamic>> orders({DateTime? since});
+
+  /// بيانات الباقة للبانر — منفصلة عشان فشلها ميعطّلش الطلبات.
+  Future<Map<String, dynamic>> subscription();
+
+  Future<void> collectCash(String id);
+
+  Future<void> setStatus(String id, String status, {String? reason});
+
+  /// التوكن الحالى (التحديث اللحظى بيحتاجه).
+  String? get token;
+}
+
+/// التنفيذ الحقيقى فوق `Api.call`.
+class ApiOrdersRepo implements OrdersRepo {
+  const ApiOrdersRepo();
+
+  @override
+  Future<Map<String, dynamic>> orders({DateTime? since}) async {
+    final path = since == null
+        ? 'app/orders?limit=200'
+        : 'app/orders?limit=200&since=${Uri.encodeQueryComponent(since.toUtc().toIso8601String())}';
+    return Map<String, dynamic>.from(await Api.call('GET', path) as Map);
+  }
+
+  @override
+  Future<Map<String, dynamic>> subscription() async =>
+      Map<String, dynamic>.from(
+          await Api.call('GET', 'app/subscription') as Map);
+
+  @override
+  Future<void> collectCash(String id) async {
+    await Api.call('PATCH', 'app/orders/$id/cash-collected');
+  }
+
+  @override
+  Future<void> setStatus(String id, String status, {String? reason}) async {
+    await Api.call('PATCH', 'app/orders/$id/status',
+        body: {'status': status, if (reason != null) 'reason': reason});
+  }
+
+  @override
+  String? get token => Api.token;
+}

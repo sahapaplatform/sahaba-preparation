@@ -7,8 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:restaurant/core/i18n.dart' as app;
-import 'package:restaurant/screens/billing_card.dart';
+import 'package:restaurant/core/constants/i18n.dart' as app;
+import 'package:restaurant/features/settings/presentation/billing_card.dart';
 
 Future<void> _loadArabicFont() async {
   final bytes = File('test/assets/NotoSansArabic.ttf').readAsBytesSync();
