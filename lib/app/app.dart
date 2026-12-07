@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../core/constants/i18n.dart';
 import './nav_key.dart';
 import '../core/theme/theme.dart';
-import '../screens/activate.dart';
-import '../screens/home.dart';
-import '../screens/splash_gate.dart';
+import '../features/activate/presentation/activate.dart';
+import '../features/home/presentation/home.dart';
+import '../features/splash/presentation/splash_gate.dart';
 
 class SahabaApp extends StatelessWidget {
   final bool activated;

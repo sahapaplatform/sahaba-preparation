@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:restaurant/core/constants/i18n.dart' as app;
 import 'package:restaurant/main.dart' as app;
-import 'package:restaurant/screens/settings_native.dart' as app_settings;
+import 'package:restaurant/features/settings/presentation/settings_native.dart' as app_settings;
 import 'package:restaurant/core/services/updater.dart' as app_updater;
 
 Future<void> _loadArabicFont() async {

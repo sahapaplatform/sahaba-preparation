@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/material.dart';
 
-import 'core/theme/app_spacing.dart';
-import 'core/theme/app_text.dart';
+import './core/theme/app_spacing.dart';
+import './core/theme/app_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import './app/app.dart';
@@ -16,7 +16,7 @@ import './core/services/secure_store.dart';
 import './core/theme/theme.dart';
 
 export './app/app.dart';
-export './screens/splash_gate.dart';
+export './features/splash/presentation/splash_gate.dart';
 
 // ===================== app =====================
 

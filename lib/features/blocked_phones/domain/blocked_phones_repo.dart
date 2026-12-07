@@ -1,4 +1,4 @@
-import '../../../core/models/blocked_phone.dart';
+import './blocked_phone.dart';
 import '../../../core/network/api.dart';
 
 /// الواجهة اللى شاشة الأرقام المحظورة وزرار الحظر بيتكلموا بيها مع الـAPI.

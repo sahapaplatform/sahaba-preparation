@@ -3,17 +3,17 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:restaurant/core/di/locator.dart';
-import 'package:restaurant/core/models/blocked_phone.dart';
+import 'package:restaurant/features/blocked_phones/domain/blocked_phone.dart';
 import 'package:restaurant/features/activate/domain/activate_repo.dart';
 import 'package:restaurant/features/blocked_phones/domain/blocked_phones_repo.dart';
 import 'package:restaurant/features/hours/domain/hours_repo.dart';
 import 'package:restaurant/features/items/domain/items_repo.dart';
 import 'package:restaurant/features/orders/domain/orders_repo.dart';
 import 'package:restaurant/features/settings/domain/settings_repo.dart';
-import 'package:restaurant/state/blocked_phones_cubit.dart';
-import 'package:restaurant/state/hours_cubit.dart';
-import 'package:restaurant/state/items_cubit.dart';
-import 'package:restaurant/state/settings_cubit.dart';
+import 'package:restaurant/features/blocked_phones/state/blocked_phones_cubit.dart';
+import 'package:restaurant/features/hours/state/hours_cubit.dart';
+import 'package:restaurant/features/items/state/items_cubit.dart';
+import 'package:restaurant/features/settings/state/settings_cubit.dart';
 
 class FakeItemsRepo implements ItemsRepo {
   FakeItemsRepo(this._items);

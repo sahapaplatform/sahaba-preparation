@@ -6,7 +6,7 @@ import 'package:restaurant/core/constants/i18n.dart' as app;
 import 'package:restaurant/core/network/api.dart' as app_api;
 import 'package:restaurant/core/services/push.dart' as app_push;
 import 'package:restaurant/main.dart' as app;
-import 'package:restaurant/screens/orders.dart' as app_orders;
+import 'package:restaurant/features/orders/presentation/orders.dart' as app_orders;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

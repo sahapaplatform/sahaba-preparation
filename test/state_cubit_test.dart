@@ -3,10 +3,10 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:restaurant/state/home_cubit.dart';
-import 'package:restaurant/state/hours_cubit.dart';
-import 'package:restaurant/state/order_sheet_cubit.dart';
-import 'package:restaurant/state/splash_cubit.dart';
+import 'package:restaurant/features/home/state/home_cubit.dart';
+import 'package:restaurant/features/hours/state/hours_cubit.dart';
+import 'package:restaurant/features/order_sheet/state/order_sheet_cubit.dart';
+import 'package:restaurant/features/splash/state/splash_cubit.dart';
 
 void main() {
   group('SplashCubit', () {

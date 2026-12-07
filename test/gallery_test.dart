@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:restaurant/core/constants/i18n.dart' as app;
 import 'package:restaurant/core/di/locator.dart';
-import 'package:restaurant/core/models/blocked_phone.dart';
+import 'package:restaurant/features/blocked_phones/domain/blocked_phone.dart';
 import 'package:restaurant/core/network/api.dart';
 import 'package:restaurant/core/theme/theme.dart';
 import 'package:restaurant/features/blocked_phones/domain/blocked_phones_repo.dart';
@@ -18,15 +18,15 @@ import 'package:restaurant/features/hours/domain/hours_repo.dart';
 import 'package:restaurant/features/items/domain/items_repo.dart';
 import 'package:restaurant/features/orders/domain/orders_repo.dart';
 import 'package:restaurant/features/settings/domain/settings_repo.dart';
-import 'package:restaurant/screens/activate.dart';
-import 'package:restaurant/screens/blocked_phones.dart';
-import 'package:restaurant/screens/home.dart';
-import 'package:restaurant/screens/hours.dart';
-import 'package:restaurant/screens/items.dart';
-import 'package:restaurant/screens/order_sheet.dart';
-import 'package:restaurant/screens/orders.dart';
-import 'package:restaurant/screens/settings.dart';
-import 'package:restaurant/screens/splash_gate.dart';
+import 'package:restaurant/features/activate/presentation/activate.dart';
+import 'package:restaurant/features/blocked_phones/presentation/blocked_phones.dart';
+import 'package:restaurant/features/home/presentation/home.dart';
+import 'package:restaurant/features/hours/presentation/hours.dart';
+import 'package:restaurant/features/items/presentation/items.dart';
+import 'package:restaurant/features/order_sheet/presentation/order_sheet.dart';
+import 'package:restaurant/features/orders/presentation/orders.dart';
+import 'package:restaurant/features/settings/presentation/settings.dart';
+import 'package:restaurant/features/splash/presentation/splash_gate.dart';
 
 final String _out = Platform.environment['GALLERY'] ?? 'gallery_before';
 

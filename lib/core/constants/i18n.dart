@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 
-import 'i18n/strings_common.dart';
-import 'i18n/strings_activate.dart';
-import 'i18n/strings_orders.dart';
-import 'i18n/strings_order_sheet.dart';
-import 'i18n/strings_items.dart';
-import 'i18n/strings_hours.dart';
-import 'i18n/strings_billing.dart';
-import 'i18n/strings_settings.dart';
-import 'i18n/strings_blocked_phones.dart';
-export 'i18n/strings_common.dart';
-export 'i18n/strings_push.dart';
-export 'i18n/strings_update.dart';
+import './i18n/strings_common.dart';
+import './i18n/strings_activate.dart';
+import './i18n/strings_orders.dart';
+import './i18n/strings_order_sheet.dart';
+import './i18n/strings_items.dart';
+import './i18n/strings_hours.dart';
+import './i18n/strings_billing.dart';
+import './i18n/strings_settings.dart';
+import './i18n/strings_blocked_phones.dart';
+export './i18n/strings_common.dart';
+export './i18n/strings_push.dart';
+export './i18n/strings_update.dart';
 
 // ===================== i18n =====================
 

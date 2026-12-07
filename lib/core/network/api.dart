@@ -7,7 +7,7 @@ import './api_error.dart';
 import '../constants/i18n.dart';
 import '../../app/nav_key.dart';
 import '../services/secure_store.dart';
-import '../../screens/activate.dart';
+import '../../features/activate/presentation/activate.dart';
 
 export './api_error.dart';
 
