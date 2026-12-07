@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/i18n.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_view.dart';
+import '../../../core/widgets/retry_button.dart';
 import '../state/blocked_phones_cubit.dart';
 
 export '../domain/blocked_cache.dart';
@@ -27,19 +28,33 @@ class _BlockedPhonesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<BlockedPhonesCubit, BlockedPhonesState>(
-      // رسالة «اتفك الحظر» تطلع مرة واحدة بعد كل فك حظر ناجح.
-      listenWhen: (prev, next) => next.unblockedTick != prev.unblockedTick,
-      listener: (context, state) => ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(T.s('unblocked_done')))),
+      // رسالة فك الحظر (نجح / فشل) تطلع مرة واحدة بعد كل محاولة.
+      listenWhen: (prev, next) => next.messageTick != prev.messageTick,
+      listener: (context, state) {
+        final key = state.messageKey;
+        if (key == null) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(T.s(key))));
+      },
       builder: (context, state) {
         final items = state.items;
         return Scaffold(
           appBar: AppBar(title: Text(T.s('blocked_list'))),
-          body: items == null
-              ? const LoadingView()
-              : items.isEmpty
-                  ? EmptyState(text: T.s('blocked_empty'))
-                  : ListView(children: [
+          // الفشل ليه شكله: قبل كده كان الـcatch بيرجّع قائمة فاضية فالشاشة
+          // تقول «مفيش أرقام محظورة» وانت مش عارف إن النداء فشل.
+          body: state.failed
+              ? Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(T.s('blocked_load_failed')),
+                  RetryButton(
+                      onPressed: () =>
+                          context.read<BlockedPhonesCubit>().retry()),
+                ]))
+              : items == null
+                  ? const LoadingView()
+                  : items.isEmpty
+                      ? EmptyState(text: T.s('blocked_empty'))
+                      : ListView(children: [
                       for (final it in items)
                         ListTile(
                           leading: const Icon(Icons.block),

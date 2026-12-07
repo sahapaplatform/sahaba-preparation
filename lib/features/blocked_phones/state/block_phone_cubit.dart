@@ -130,7 +130,10 @@ class BlockPhoneCubit extends Cubit<BlockPhoneState> {
         BlockedCache.items =
             BlockedCache.items?.where((e) => e.id != id).toList();
         if (!isClosed) {
-          emit(state.copyWith(clearBlockedId: true, messageKey: 'unblocked_done'));
+          emit(state.copyWith(
+              clearBlockedId: true,
+              messageKey: 'unblocked_done',
+              messageTick: state.messageTick + 1));
         }
       } else {
         final id = await _repo.add(phone);
@@ -147,10 +150,17 @@ class BlockPhoneCubit extends Cubit<BlockPhoneState> {
             blockedId: id,
             clearBlockedId: id == null,
             messageKey: 'blocked_done',
+            messageTick: state.messageTick + 1,
           ));
         }
       }
     } catch (_) {
+      // الفشل ليه رسالته: قبل كده كان الخطأ بيتبلع والزرار يرجع لحاله كأن حاجة
+      // محصلتش، والمتجر يحسب الرقم اتحظر وهو ما اتحظرش.
+      if (!isClosed) {
+        emit(state.copyWith(
+            messageKey: 'error', messageTick: state.messageTick + 1));
+      }
     } finally {
       if (!isClosed) emit(state.copyWith(busy: false));
     }

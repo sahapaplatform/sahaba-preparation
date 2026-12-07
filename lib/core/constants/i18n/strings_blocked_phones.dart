@@ -8,6 +8,7 @@ const Map<String, String> kArBlockedPhones = {
   'unblocked_done': 'الحظر اتفك',
   'blocked_list': 'الأرقام المحظورة',
   'blocked_empty': 'مفيش أرقام محظورة',
+  'blocked_load_failed': 'مقدرناش نجيب الأرقام المحظورة',
 };
 
 const Map<String, String> kEnBlockedPhones = {
@@ -18,4 +19,5 @@ const Map<String, String> kEnBlockedPhones = {
   'unblocked_done': 'Number unblocked',
   'blocked_list': 'Blocked numbers',
   'blocked_empty': 'No blocked numbers',
+  'blocked_load_failed': "Couldn't load blocked numbers",
 };

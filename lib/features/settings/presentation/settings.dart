@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/i18n.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/loading_view.dart';
+import '../../../core/widgets/retry_button.dart';
 import './billing_card.dart';
 import '../state/settings_cubit.dart';
 import '../../blocked_phones/presentation/blocked_phones.dart';
@@ -74,7 +75,9 @@ class _SettingsView extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.s12),
             Builder(builder: (context) {
-              if (state.accountsHidden) return const SizedBox.shrink();
+              if (state.accountsHidden || state.subHidden) {
+                return const SizedBox.shrink();
+              }
               final c = subColor(sub);
               return Card(
                 color: c.withValues(alpha: 0.05),
@@ -99,7 +102,16 @@ class _SettingsView extends StatelessWidget {
                         const SizedBox(height: AppSpacing.s10),
                         if (state.loading)
                           const LoadingView()
-                        else if (sub == null)
+                        else if (state.subFailed) ...[
+                          // النداء فشل: رسالة الفشل + «حاول تاني». «مفيش اشتراك»
+                          // مش هتظهر إلا لو الرد نجح والاشتراك جوه null.
+                          Text(state.subError ?? T.s('sub_load_failed'),
+                              style: const TextStyle(color: kMuted)),
+                          const SizedBox(height: AppSpacing.s6),
+                          RetryButton(
+                              onPressed: () =>
+                                  context.read<SettingsCubit>().retry()),
+                        ] else if (sub == null)
                           Text(T.s('no_sub'),
                               style: const TextStyle(color: kMuted))
                         else ...[
@@ -135,7 +147,37 @@ class _SettingsView extends StatelessWidget {
             }),
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: BillingCard(bill: state.bill, sub: state.sub),
+              // نداء الحسابات فشل: الكارت يقول الحقيقة بدل ما يختفى. اختفاء
+              // كارت الحسابات معناه للمتجر إن مفيش مستحقات عليه.
+              child: state.billFailed
+                  ? Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.s16),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                const Icon(Icons.receipt_long,
+                                    size: 20, color: kBrand),
+                                const SizedBox(width: AppSpacing.s8),
+                                Text(T.s('billing'),
+                                    style: const TextStyle(
+                                        fontSize: AppText.fs17,
+                                        fontWeight: FontWeight.w800,
+                                        color: kInk)),
+                              ]),
+                              const SizedBox(height: AppSpacing.s10),
+                              Text(state.billError ?? T.s('bill_load_failed'),
+                                  style: const TextStyle(color: kMuted)),
+                              const SizedBox(height: AppSpacing.s6),
+                              RetryButton(
+                                  onPressed: () => context
+                                      .read<SettingsCubit>()
+                                      .retryBilling()),
+                            ]),
+                      ),
+                    )
+                  : BillingCard(bill: state.bill, sub: state.sub),
             ),
             const SizedBox(height: AppSpacing.s12),
             Builder(builder: (context) {
