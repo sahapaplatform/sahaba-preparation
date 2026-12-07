@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:restaurant/i18n.dart' as app;
-import 'package:restaurant/api.dart' as app_api;
-import 'package:restaurant/push.dart' as app_push;
+import 'package:restaurant/core/i18n.dart' as app;
+import 'package:restaurant/core/api.dart' as app_api;
+import 'package:restaurant/core/push.dart' as app_push;
 import 'package:restaurant/main.dart' as app;
 import 'package:restaurant/screens/orders.dart' as app_orders;
 

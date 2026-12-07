@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../api.dart';
-import '../i18n.dart';
-import '../push.dart';
-import '../theme.dart';
-import 'blocked_phones.dart';
-import 'settings_web.dart' if (dart.library.io) 'settings_native.dart';
+import '../core/api.dart';
+import '../core/i18n.dart';
+import '../core/push.dart';
+import '../core/theme.dart';
+import './blocked_phones.dart';
+import './settings_web.dart' if (dart.library.io) 'settings_native.dart';
 
 // ===================== settings / subscription =====================
 // Push/alarm/battery tiles live in settings_native.dart (Android); the web

@@ -5,13 +5,13 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'api.dart';
-import 'secure_store.dart';
-import 'i18n.dart';
-import 'push.dart';
-import 'theme.dart';
-import 'screens/activate.dart';
-import 'screens/home.dart';
+import './core/api.dart';
+import './core/secure_store.dart';
+import './core/i18n.dart';
+import './core/push.dart';
+import './core/theme.dart';
+import './screens/activate.dart';
+import './screens/home.dart';
 
 // ===================== app =====================
 
