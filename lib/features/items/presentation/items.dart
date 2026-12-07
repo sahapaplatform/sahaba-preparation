@@ -3,6 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/i18n.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/loading_view.dart';
+import '../../../core/widgets/retry_button.dart';
 import '../state/items_cubit.dart';
 
 // ===================== items =====================
@@ -171,14 +174,12 @@ class _ItemsView extends StatelessWidget {
           return Scaffold(
             appBar: brandedAppBar(T.s('items')),
             body: state.loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const LoadingView()
                 : state.failed
-                    ? Center(
-                        child: TextButton(
-                            onPressed: () => context.read<ItemsCubit>().retry(),
-                            child: Text(T.s('retry'))))
+                    ? RetryButton(
+                        onPressed: () => context.read<ItemsCubit>().retry())
                     : state.items.isEmpty
-                        ? Center(child: Text(T.s('items_empty')))
+                        ? EmptyState(text: T.s('items_empty'))
                         : RefreshIndicator(
                             onRefresh: context.read<ItemsCubit>().load,
                             child: ListView(children: [

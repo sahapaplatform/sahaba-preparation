@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/i18n.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/loading_view.dart';
 import '../state/orders_cubit.dart';
 import './order_card.dart';
 
@@ -74,7 +76,7 @@ class _OrdersView extends StatelessWidget {
 
   Widget _ordersBody(
       BuildContext context, OrdersState state, OrdersCubit cubit) {
-    if (state.loading) return const Center(child: CircularProgressIndicator());
+    if (state.loading) return const LoadingView();
     if (state.failed) {
       return Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -88,14 +90,7 @@ class _OrdersView extends StatelessWidget {
     final g = orderGroups[state.statusTab];
     final list = state.orders.where((o) => g.contains(o['status'])).toList();
     final Widget page = list.isEmpty
-        ? ListView(children: [
-            const SizedBox(height: 140),
-            const Icon(Icons.receipt_long, size: 56, color: kLine),
-            const SizedBox(height: AppSpacing.s12),
-            Center(
-                child: Text(T.s('no_orders'),
-                    style: const TextStyle(fontSize: AppText.fs15, color: kMuted))),
-          ])
+        ? EmptyState(icon: Icons.receipt_long, text: T.s('no_orders'))
         : ListView.builder(
             itemCount: list.length,
             itemBuilder: (ctx, i) =>

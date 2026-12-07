@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/i18n.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/loading_view.dart';
 import '../state/blocked_phones_cubit.dart';
 
 export '../domain/blocked_cache.dart';
@@ -34,9 +36,9 @@ class _BlockedPhonesView extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: Text(T.s('blocked_list'))),
           body: items == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const LoadingView()
               : items.isEmpty
-                  ? Center(child: Text(T.s('blocked_empty')))
+                  ? EmptyState(text: T.s('blocked_empty'))
                   : ListView(children: [
                       for (final it in items)
                         ListTile(

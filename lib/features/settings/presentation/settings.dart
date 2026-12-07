@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/i18n.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/loading_view.dart';
 import './billing_card.dart';
 import '../state/settings_cubit.dart';
 import '../../blocked_phones/presentation/blocked_phones.dart';
@@ -97,7 +98,7 @@ class _SettingsView extends StatelessWidget {
                         ]),
                         const SizedBox(height: AppSpacing.s10),
                         if (state.loading)
-                          const Center(child: CircularProgressIndicator())
+                          const LoadingView()
                         else if (sub == null)
                           Text(T.s('no_sub'),
                               style: const TextStyle(color: kMuted))

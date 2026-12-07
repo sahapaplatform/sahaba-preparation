@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/i18n.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/loading_view.dart';
+import '../../../core/widgets/retry_button.dart';
 import '../state/hours_cubit.dart';
 
 // ===================== hours =====================
@@ -78,12 +80,10 @@ class _HoursView extends StatelessWidget {
         return Scaffold(
           appBar: brandedAppBar(T.s('hours')),
           body: state.loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const LoadingView()
               : state.failed
-                  ? Center(
-                      child: TextButton(
-                          onPressed: () => context.read<HoursCubit>().retry(),
-                          child: Text(T.s('retry'))))
+                  ? RetryButton(
+                      onPressed: () => context.read<HoursCubit>().retry())
                   : ListView(padding: const EdgeInsets.all(AppSpacing.s12), children: [
                       Card(
                         child: Column(children: [

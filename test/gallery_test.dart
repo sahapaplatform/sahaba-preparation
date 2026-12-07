@@ -179,6 +179,28 @@ class FakeItemsRepo implements ItemsRepo {
   Future<void> setOptionActive(dynamic id, bool value) async {}
 }
 
+class EmptyItemsRepo implements ItemsRepo {
+  @override
+  Future<List<dynamic>> items() async => const [];
+
+  @override
+  Future<void> setAvailable(dynamic id, bool value) async {}
+
+  @override
+  Future<void> setOptionActive(dynamic id, bool value) async {}
+}
+
+class EmptyBlockedPhonesRepo implements BlockedPhonesRepo {
+  @override
+  Future<List<BlockedPhone>> list() async => const [];
+
+  @override
+  Future<void> remove(String id) async {}
+
+  @override
+  Future<String?> add(String phone) async => null;
+}
+
 class FakeHoursRepo implements HoursRepo {
   @override
   Future<List<dynamic>> hours() async => [
@@ -309,6 +331,28 @@ void main() {
 
   testWidgets('blocked_phones', (t) async {
     await _shot(t, const BlockedPhonesScreen(), 'blocked_phones');
+  });
+
+  testWidgets('items_empty', (t) async {
+    // حالة «مفيش أصناف»: بتغطى EmptyState المشترك.
+    getIt.unregister<ItemsRepo>();
+    getIt.registerSingleton<ItemsRepo>(EmptyItemsRepo());
+    addTearDown(() {
+      getIt.unregister<ItemsRepo>();
+      getIt.registerSingleton<ItemsRepo>(FakeItemsRepo());
+    });
+    await _shot(t, const ItemsScreen(), 'items_empty');
+  });
+
+  testWidgets('blocked_empty', (t) async {
+    // حالة «مفيش أرقام محظورة»: نفس الويدجت بنص بس.
+    getIt.unregister<BlockedPhonesRepo>();
+    getIt.registerSingleton<BlockedPhonesRepo>(EmptyBlockedPhonesRepo());
+    addTearDown(() {
+      getIt.unregister<BlockedPhonesRepo>();
+      getIt.registerSingleton<BlockedPhonesRepo>(FakeBlockedPhonesRepo());
+    });
+    await _shot(t, const BlockedPhonesScreen(), 'blocked_empty');
   });
 
   testWidgets('order_sheet', (t) async {
