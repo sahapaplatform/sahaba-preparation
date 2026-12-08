@@ -9,19 +9,49 @@ import '../../../core/theme/theme.dart';
 // وapp/billing. اتفصل من settings.dart عشان يبقى قابل للعرض لوحده فى تست
 // السكرين شوت، وبيستقبل الخرايط جاهزة من غير ما يعرف حاجة عن الـcubit.
 
+/// كل أنواع الحركة اللي ممكن السيرفر يرجّعها. المصدر: CHECK constraint على
+/// public.restaurant_billing_entries.kind في sahaba-db
+/// (آخر تحديث: migration 20261208150000_ads_pause_credits_account).
+/// نوع جديد في الداتابيز لازم يتضاف هنا كمان، والتست بيمسك اللي ناقص.
+const billingKinds = <String>[
+  'commission',
+  'fixed_fee',
+  'over_cap_fee',
+  'subscription_fee',
+  'min_topup',
+  'adjustment',
+  'settlement',
+  'platform_discount',
+  'delivery_fee',
+  'food_credit',
+  'payment_fee',
+  'cancel_trip',
+  'refund_food',
+  'cancel_penalty',
+  'coupon_discount',
+  'ads_credit',
+];
+
 /// اسم نوع الحركة بالعربي — نفس الاسم في الكارت وفي «شوف الكل».
+/// النوع اللي مش في الخريطة بيطلع بكوده الخام (مش بنخترع اسم)، بس التست
+/// بيتأكد إن مفيش كود من [billingKinds] بيوصل للشاشة زي ما هو.
 String billingKindAr(String k) => switch (k) {
       'commission' => 'عمولة',
       'fixed_fee' => 'رسم ثابت',
       'over_cap_fee' => 'رسم تجاوز السقف',
-      'min_topup' => 'فرق الحد الأدنى',
       'subscription_fee' => 'رسوم اشتراك',
-      'payment_fee' => 'رسوم بوابة الدفع',
-      'delivery_fee' => 'رسوم توصيل',
-      'food_credit' => 'تحصيل أونلاين',
-      'platform_discount' => 'خصم المنصة',
+      'min_topup' => 'فرق الحد الأدنى',
       'adjustment' => 'تسوية',
       'settlement' => 'دفعة اتسددت',
+      'platform_discount' => 'خصم المنصة',
+      'delivery_fee' => 'رسوم توصيل',
+      'food_credit' => 'تحصيل أونلاين',
+      'payment_fee' => 'رسوم بوابة الدفع',
+      'cancel_trip' => 'إلغاء توصيل',
+      'refund_food' => 'مرتجع أكل',
+      'cancel_penalty' => 'غرامة إلغاء',
+      'coupon_discount' => 'خصم كوبون',
+      'ads_credit' => 'رصيد إعلانات',
       _ => k,
     };
 
