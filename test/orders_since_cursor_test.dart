@@ -3,6 +3,7 @@
 // السيرفر بيرجّع مع كل دورة `next_since` + `next_id` (آخر صف فى الدفعة). التطبيق لازم يبعتهم
 // زى ما هما للدورة اللى بعدها: صفحة ورا صفحة من غير ما صف يتكرر. ولو الـAPI قديم ومفيش
 // `next_since`، بيرجع لسلوك `server_time − ١٥ ثانية` اللى كان شغال.
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:restaurant/features/orders/domain/orders_repo.dart';
@@ -53,6 +54,12 @@ Map<String, dynamic> _order(String id, String createdAt) => {
 void main() {
   // OrdersCubit بيسجّل WidgetsBindingObserver فى الباني، فالبايندنج لازم يبقى جاهز قبل أى test.
   TestWidgetsFlutterBinding.ensureInitialized();
+  // OrdersCubit بيفتح التخزين الآمن (التوكن) جوه الباني، وبيعمل start للتحديثات الحية:
+  // من غير mock للقناة الاختبار بيفشل بـMissingPluginException مش بسبب منطق المرشّح.
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(
+          const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+          (call) async => null);
 
   test('صفحتين ورا بعض بـnext_id: المرشّح بيتبعت زى ما هو ومفيش صف بيتكرر',
       () async {
