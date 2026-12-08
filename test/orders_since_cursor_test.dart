@@ -12,7 +12,7 @@ class _Repo implements OrdersRepo {
   _Repo(this.pages);
 
   final List<Map<String, dynamic>> pages;
-  final calls = <Map<String, dynamic?>>[];
+  final calls = <Map<String, dynamic>>[];
   int _i = 0;
 
   @override
