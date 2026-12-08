@@ -21,15 +21,26 @@ import '../../../core/services/secure_store.dart';
 /// مفتاح «مفيش قيمة» فى copyWith عشان نقدر نرجّع planInfo لـnull.
 const Object _unset = Object();
 
-/// حالات بتشيل الأوردر من قائمة المتجر على السيرفر: الـAPI بيرجّع
-/// (payment_status = 'paid' or payment_method = 'cash')، فأوردر كارت اتلغى
-/// واتعمل له استرداد بيختفى من رد السيرفر خالص — ولو اعتمدنا على الدمج بس
-/// الصف القديم بيفضل معروض كأنه «جديد» والمطعم بيحضّر أوردر ملغي.
+/// حالات معناها إن الأوردر خرج من شغل المطبخ: ملغي، أو مسترد/استرداد معلّق.
+/// الأوردر اللى فيها بيتشال من قائمة الاستقبال خالص (مش بس من التاب الحيّة).
+///
+/// ليه الفلترة هنا مش على السيرفر: الـAPI بيرجّع
+/// (payment_status = 'paid' or payment_method = 'cash')، فالكارت غير المدفوع
+/// الملغي بيختفى من الرد أصلًا، لكن أوردر الكاش الملغي بيرجع عادى — ولو
+/// سبناه المطعم بيفضل شايفه ويحضّره. وطلب أحمد صريح: الملغي يتشال من القائمة.
 const goneOrderStatuses = {'cancelled', 'refund_pending', 'refunded'};
 
-/// بتطبّق حدث realtime واحد على القائمة: الكارت الملغي بيختفى فورًا، والكاش
-/// بيتقفل على حالته الجديدة (السيرفر بيرجّعه)، وأى حدث تانى بيرجّع القائمة
-/// زى ما هي — إعادة الجلب الكاملة اللى بعدها هى اللى بتصلّح الباقى.
+/// الأوردر ده خارج شغل المطبخ؟
+bool isGoneOrder(dynamic o) =>
+    o is Map && goneOrderStatuses.contains('${o['status']}');
+
+/// بتشيل الأوردرات الملغية من أى قايمة جايه من السيرفر أو من الكاش.
+List<dynamic> liveOrders(Iterable<dynamic> rows) =>
+    [for (final o in rows) if (!isGoneOrder(o)) o];
+
+/// بتطبّق حدث realtime واحد على القائمة: الأوردر اللى خرج من شغل المطبخ
+/// بيتشال فورًا (كاش أو كارت)، وأى حدث تانى بيرجّع القائمة زى ما هي —
+/// إعادة الجلب الكاملة اللى بعدها هى اللى بتصلّح الباقى.
 List<dynamic> applyOrderEvent(List<dynamic> orders, Map<String, dynamic>? rec) {
   final st = rec?['status'];
   final id = '${rec?['order_id'] ?? rec?['id'] ?? ''}';
@@ -38,14 +49,7 @@ List<dynamic> applyOrderEvent(List<dynamic> orders, Map<String, dynamic>? rec) {
   }
   final i = orders.indexWhere((o) => '${(o as Map)['id']}' == id);
   if (i < 0) return orders;
-  final row = orders[i] as Map;
-  final list = List<dynamic>.from(orders);
-  if ('${row['payment_method'] ?? ''}' == 'cash') {
-    list[i] = Map<String, dynamic>.from(row)..['status'] = st;
-  } else {
-    list.removeAt(i);
-  }
-  return list;
+  return List<dynamic>.from(orders)..removeAt(i);
 }
 
 class OrdersState {
@@ -95,7 +99,8 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
       : _repo = repo ?? ordersRepo(),
         super(OrdersState(
           // آخر طلبات محفوظة بترسم من أول فريم؛ التحديث بيلحقها.
-          orders: cachedOrders ?? const [],
+          // الكاش ممكن يكون من نسخة قديمة فيها أوردرات ملغية — بتتشال هنا.
+          orders: liveOrders(cachedOrders ?? const []),
           loading: cachedOrders == null,
         )) {
     WidgetsBinding.instance.addObserver(this);
@@ -151,17 +156,27 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
           : null;
       final j = await _repo.orders(since: since);
       if (isClosed) return;
-      final got = (j['orders'] as List?) ?? [];
+      final raw = (j['orders'] as List?) ?? const [];
+      // الملغي بيتشال من الرد نفسه، والـids بتاعته بنستخدمها عشان نمسح صفوف
+      // قديمة معلّقة عندنا (دمج الـsince مبيمسحش اللى السيرفر بطّل يرجّعه).
+      final got = liveOrders(raw);
+      final goneIds = {
+        for (final o in raw)
+          if (isGoneOrder(o)) '${(o as Map)['id']}'
+      };
       _lastSync =
           '${j['server_time'] ?? ''}'.isEmpty ? null : '${j['server_time']}';
-      final changed = !incremental || got.isNotEmpty;
+      final changed = !incremental || got.isNotEmpty || goneIds.isNotEmpty;
       var orders = state.orders;
       if (!incremental) {
         orders = got;
-      } else if (got.isNotEmpty) {
-        final byId = {for (final o in orders) '${o['id']}': o};
+      } else if (got.isNotEmpty || goneIds.isNotEmpty) {
+        final byId = {for (final o in orders) '${(o as Map)['id']}': o};
+        for (final id in goneIds) {
+          byId.remove(id);
+        }
         for (final o in got) {
-          byId['${o['id']}'] = o;
+          byId['${(o as Map)['id']}'] = o;
         }
         final merged = byId.values.toList()
           ..sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
