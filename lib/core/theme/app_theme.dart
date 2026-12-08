@@ -6,9 +6,13 @@ import './app_sizes.dart';
 
 import './app_colors.dart';
 
-/// ثيم التطبيق. [fontFamily] بيتغيّر فى الاختبارات بس (الـgoldens بتحتاج
-/// خط عربى حقيقى)، والقيمة الافتراضية هى اللى التطبيق شغال بيها.
-ThemeData buildAppTheme({String fontFamily = 'sans'}) {
+/// الخطوط اللي التطبيق بيشحنها فعلًا (pubspec): عربي + fallback لاتيني.
+/// أي نص بيتعرض لازم يرسم من الاتنين دول — مش من خط النظام ولا من الإنترنت.
+const kFontFamily = 'NotoSansArabic';
+const kFontFallback = ['Roboto'];
+
+/// ثيم التطبيق. [fontFamily] للاختبارات بس؛ الافتراضي هو الخط المشحون.
+ThemeData buildAppTheme({String fontFamily = kFontFamily}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: kBrand,
     primary: kBrand,
@@ -17,7 +21,7 @@ ThemeData buildAppTheme({String fontFamily = 'sans'}) {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    fontFamily: fontFamily,
+    fontFamily: fontFamily, fontFamilyFallback: kFontFallback,
     scaffoldBackgroundColor: kBg,
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.white,
@@ -27,7 +31,7 @@ ThemeData buildAppTheme({String fontFamily = 'sans'}) {
       shadowColor: kLine,
       centerTitle: false,
       titleTextStyle: TextStyle(
-          fontFamily: fontFamily,
+          fontFamily: fontFamily, fontFamilyFallback: kFontFallback,
           fontSize: AppText.fs19,
           fontWeight: FontWeight.w800,
           color: kInk),
@@ -51,7 +55,7 @@ ThemeData buildAppTheme({String fontFamily = 'sans'}) {
       iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
           color: states.contains(WidgetState.selected) ? kBrand : kMuted)),
       labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
-          fontFamily: fontFamily,
+          fontFamily: fontFamily, fontFamilyFallback: kFontFallback,
           fontSize: AppText.fs12,
           fontWeight:
               states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
@@ -61,11 +65,11 @@ ThemeData buildAppTheme({String fontFamily = 'sans'}) {
       labelColor: kBrand,
       unselectedLabelColor: kMuted,
       labelStyle: TextStyle(
-          fontFamily: fontFamily,
+          fontFamily: fontFamily, fontFamilyFallback: kFontFallback,
           fontWeight: FontWeight.w700,
           fontSize: AppText.fs13_5),
       unselectedLabelStyle: TextStyle(
-          fontFamily: fontFamily,
+          fontFamily: fontFamily, fontFamilyFallback: kFontFallback,
           fontWeight: FontWeight.w500,
           fontSize: AppText.fs13_5),
       indicatorColor: kBrand,
@@ -84,7 +88,7 @@ ThemeData buildAppTheme({String fontFamily = 'sans'}) {
         foregroundColor: Colors.white,
         minimumSize: const Size(48, 46),
         textStyle: TextStyle(
-            fontFamily: fontFamily,
+            fontFamily: fontFamily, fontFamilyFallback: kFontFallback,
             fontSize: AppText.fs15,
             fontWeight: FontWeight.w700),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.r12)),
@@ -96,7 +100,7 @@ ThemeData buildAppTheme({String fontFamily = 'sans'}) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
-      hintStyle: TextStyle(fontFamily: fontFamily, color: kMuted),
+      hintStyle: TextStyle(fontFamily: fontFamily, fontFamilyFallback: kFontFallback, color: kMuted),
       border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSizes.r14),
           borderSide: const BorderSide(color: kLine)),
@@ -120,7 +124,7 @@ ThemeData buildAppTheme({String fontFamily = 'sans'}) {
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.r20)),
       titleTextStyle: TextStyle(
-          fontFamily: fontFamily,
+          fontFamily: fontFamily, fontFamilyFallback: kFontFallback,
           fontSize: AppText.fs18,
           fontWeight: FontWeight.w800,
           color: kInk),
@@ -134,18 +138,18 @@ ThemeData buildAppTheme({String fontFamily = 'sans'}) {
       iconColor: kMuted,
       textColor: kInk,
       titleTextStyle: TextStyle(
-          fontFamily: fontFamily,
+          fontFamily: fontFamily, fontFamilyFallback: kFontFallback,
           fontSize: AppText.fs15,
           fontWeight: FontWeight.w600,
           color: kInk),
       subtitleTextStyle:
-          TextStyle(fontFamily: fontFamily, fontSize: AppText.fs13, color: kMuted),
+          TextStyle(fontFamily: fontFamily, fontFamilyFallback: kFontFallback, fontSize: AppText.fs13, color: kMuted),
     ),
     dividerTheme: const DividerThemeData(color: kLine, thickness: 1, space: 1),
     chipTheme: ChipThemeData(
       backgroundColor: kBrandTint,
       labelStyle: TextStyle(
-          fontFamily: fontFamily,
+          fontFamily: fontFamily, fontFamilyFallback: kFontFallback,
           fontSize: AppText.fs12,
           fontWeight: FontWeight.w600,
           color: kInk),
