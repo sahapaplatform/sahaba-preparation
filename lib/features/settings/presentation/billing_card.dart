@@ -201,12 +201,20 @@ class BillingCard extends StatelessWidget {
     return t is num ? t.toInt() : _shown(b);
   }
 
+  /// العدد الحقيقي للقيود (السيرفر بيقص `entries_total` على سقف الرد وبيحط
+  /// العدد الكامل في `entries_total_all`). نافذة «شوف الكل» بتقارن بيه.
+  int _realTotal(Map<String, dynamic> b) {
+    final t = b['entries_total_all'] ?? b['entries_total'];
+    return t is num ? t.toInt() : _shown(b);
+  }
+
   Future<void> _openAll(BuildContext context) async {
     final load = loadPage;
     if (load == null) return;
     await showDialog<void>(
       context: context,
-      builder: (_) => _AllEntriesDialog(load: load, shown: _shown(bill!)),
+      builder: (_) => _AllEntriesDialog(
+          load: load, shown: _shown(bill!), total: _realTotal(bill!)),
     );
   }
 
@@ -328,10 +336,15 @@ class BillingCard extends StatelessWidget {
 // السيرفر يقول مفيش كمان. قراءة بس، ومفيش أي رقم بيتحسب هنا — الأرقام زي ما
 // السيرفر بعتها.
 class _AllEntriesDialog extends StatefulWidget {
-  const _AllEntriesDialog({required this.load, required this.shown});
+  const _AllEntriesDialog(
+      {required this.load, required this.shown, required this.total});
 
   final Future<(List<Map<String, dynamic>>, bool)> Function(int offset) load;
   final int shown;
+
+  /// العدد الحقيقي من الكارت — النافذة بتقارن بيه عشان لو السيرفر وقف قبل
+  /// الآخر تقول «معروض X من Y» بدل ما تسكت على نقص.
+  final int total;
 
   @override
   State<_AllEntriesDialog> createState() => _AllEntriesDialogState();
@@ -389,6 +402,18 @@ class _AllEntriesDialogState extends State<_AllEntriesDialog> {
     if (mounted && _loading) setState(() => _loading = false);
   }
 
+  /// «الفواتير · ١٣٣» لما كل حاجة وصلت، و«الفواتير · ١٠٠ من ١٣٣» لو وقفنا قبل الآخر.
+  String _titleText() {
+    final loaded = _rows.isEmpty ? widget.shown : _rows.length;
+    final t = widget.total > loaded
+        ? '${T.s('invoices')} · $loaded ${T.s('entries_of')} ${widget.total}'
+        : '${T.s('invoices')} · $loaded';
+    return t;
+  }
+
+  /// التحميل وقف وفيه حركات ناقصة عن العدد الحقيقي: السيرفر مارجّعش أكتر.
+  bool get _stoppedShort => !_loading && _rows.length < widget.total;
+
   num? _nOrNull(dynamic v) => v is num ? v : num.tryParse('$v');
   String _amt(num v) => '${v.abs().toStringAsFixed(2)} ${T.s('egp')}';
 
@@ -396,7 +421,7 @@ class _AllEntriesDialogState extends State<_AllEntriesDialog> {
   Widget build(BuildContext context) {
     final day = intl.DateFormat('yyyy-MM-dd');
     return AlertDialog(
-      title: Text('${T.s('invoices')} · ${_rows.isEmpty ? widget.shown : _rows.length}'),
+      title: Text(_titleText()),
       content: SizedBox(
         width: 520,
         height: 460,
@@ -404,7 +429,19 @@ class _AllEntriesDialogState extends State<_AllEntriesDialog> {
             ? const Center(child: CircularProgressIndicator())
             : _failed && _rows.isEmpty
                 ? Center(child: Text(T.s('bill_load_failed')))
-                : ListView.separated(
+                : Column(children: [
+                    if (_stoppedShort)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          T.s('entries_partial')
+                              .replaceAll('{n}', '${_rows.length}')
+                              .replaceAll('{m}', '${widget.total}'),
+                          style: const TextStyle(
+                              fontSize: AppText.fs12_5, color: kDanger),
+                        ),
+                      ),
+                    Expanded(child: ListView.separated(
                     itemCount: _rows.length,
                     separatorBuilder: (_, _) => const Divider(height: 12),
                     itemBuilder: (_, i) {
@@ -429,7 +466,8 @@ class _AllEntriesDialogState extends State<_AllEntriesDialog> {
                                     color: v < 0 ? kBrand : kDanger)),
                       ]);
                     },
-                  ),
+                  )),
+                  ]),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(T.s('close'))),

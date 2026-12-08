@@ -44,6 +44,9 @@ const Map<String, String> kArBilling = {
   'entries_all': 'الإجمالي',
   'see_all': 'شوف الكل',
   'close': 'إغلاق',
+  // النافذة وقفت قبل آخر حركة (السيرفر مابيرجّعش أكتر من كده): بنقولها صريح
+  // بدل ما الرقم يبان ناقص من غير سبب.
+  'entries_partial': 'مش كل الحركات وصلت من السيرفر — معروض {n} من {m}',
   // الرقم اللي السيرفر مابلغش عنه: «مش متاح»، مش صفر.
   'not_available': 'مش متاح',
   'breakdown': 'تفصيل الحركات',
@@ -93,6 +96,7 @@ const Map<String, String> kEnBilling = {
   'entries_all': 'total',
   'see_all': 'See all',
   'close': 'Close',
+  'entries_partial': 'Not all entries loaded — showing {n} of {m}',
   'not_available': 'Not available',
   'breakdown': 'Entry breakdown',
 };
