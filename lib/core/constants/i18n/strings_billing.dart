@@ -41,6 +41,7 @@ const Map<String, String> kArBilling = {
   'bill_load_failed': 'مقدرناش نجيب حسابك',
   'entries_shown': 'معروض',
   'entries_of': 'من',
+  'entries_all': 'الإجمالي',
   'see_all': 'شوف الكل',
   'close': 'إغلاق',
   // الرقم اللي السيرفر مابلغش عنه: «مش متاح»، مش صفر.
@@ -89,6 +90,7 @@ const Map<String, String> kEnBilling = {
   'bill_load_failed': "Couldn't load your billing",
   'entries_shown': 'Showing',
   'entries_of': 'of',
+  'entries_all': 'total',
   'see_all': 'See all',
   'close': 'Close',
   'not_available': 'Not available',
