@@ -102,4 +102,94 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('شوف الكل'), findsNothing);
   });
+
+  testWidgets('النافذة بتحمّل الصفحات لحد has_more=false وتعرض ١٣٣ كلهم', (tester) async {
+    final calls = <int>[];
+    // السيرفر بيقص entries_total على سقف الرد (١٠٠) والعدد الحقيقي في
+    // entries_total_all — النافذة لازم تقرا الحقيقي.
+    final big = Map<String, dynamic>.from(bill)
+      ..['entries_total'] = 100
+      ..['entries_total_all'] = 133;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: BillingCard(
+            bill: big,
+            sub: sub,
+            loadPage: (offset) async {
+              calls.add(offset);
+              if (offset == 0) {
+                return (<Map<String, dynamic>>[for (var i = 0; i < 100; i++) _entry(i)], true);
+              }
+              return (<Map<String, dynamic>>[for (var i = 100; i < 133; i++) _entry(i)], false);
+            },
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('شوف الكل'));
+    await tester.pumpAndSettle();
+
+    // صفحتين: ١٠٠ وبعدها ٣٣ — والوقوف عند has_more=false
+    expect(calls, [0, 100]);
+    expect(find.text('الفواتير · 133'), findsOneWidget);
+    expect(find.textContaining('مش كل الحركات'), findsNothing);
+  });
+
+  testWidgets('السيرفر وقف قبل الآخر: النافذة تقول معروض ١٠٠ من ١٣٣', (tester) async {
+    final calls = <int>[];
+    // السيرفر بيقص entries_total على سقف الرد (١٠٠) والعدد الحقيقي في
+    // entries_total_all — النافذة لازم تقرا الحقيقي.
+    final big = Map<String, dynamic>.from(bill)
+      ..['entries_total'] = 100
+      ..['entries_total_all'] = 133;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: BillingCard(
+            bill: big,
+            sub: sub,
+            loadPage: (offset) async {
+              calls.add(offset);
+              if (offset == 0) {
+                return (<Map<String, dynamic>>[for (var i = 0; i < 100; i++) _entry(i)], true);
+              }
+              // السيرفر بيقول «فيه كمان» بس مابيرجّعش صفوف (قص الرد عنده)
+              return (<Map<String, dynamic>>[], true);
+            },
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('شوف الكل'));
+    await tester.pumpAndSettle();
+
+    expect(calls, [0, 100]);
+    expect(find.text('الفواتير · 100 من 133'), findsOneWidget);
+    expect(find.textContaining('مش كل الحركات'), findsOneWidget);
+  });
+
+  testWidgets('بعد ما الـapi بقى يرجّع العدد الحقيقي: «معروض 30 من 133» من غير سطر الإجمالي',
+      (tester) async {
+    final fixed = Map<String, dynamic>.from(bill)
+      ..['entries_total'] = 133
+      ..['entries_total_all'] = 133
+      ..['entries_has_more'] = true;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: BillingCard(
+            bill: fixed,
+            sub: sub,
+            loadPage: (offset) async => (<Map<String, dynamic>>[], false),
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('معروض 30 من 133'), findsOneWidget);
+    expect(find.textContaining('الإجمالي'), findsNothing);
+  });
 }
