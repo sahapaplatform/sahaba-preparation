@@ -1,33 +1,21 @@
 // سكرين شوت لقسم «الفواتير» فى كارت الحسابات: بيانات وهمية بنفس شكل رد
 // الـapi (months من الأحدث للأقدم ومفيهاش شهور فاضية + entries)، عشان
 // نتأكد إن الشكل مقروء قبل ما ينشر.
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:restaurant/core/constants/i18n.dart' as app;
 import 'package:restaurant/features/settings/presentation/billing_card.dart';
+import 'package:restaurant/core/theme/app_theme.dart';
 
-Future<void> _loadArabicFont() async {
-  final bytes = File('test/assets/NotoSansArabic.ttf').readAsBytesSync();
-  final loader = FontLoader('TestArabic')
-    ..addFont(Future<ByteData>.value(ByteData.view(bytes.buffer)));
-  await loader.load();
-  final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '/tmp/flutter';
-  final icons = File('$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf')
-      .readAsBytesSync();
-  final iconLoader = FontLoader('MaterialIcons')
-    ..addFont(Future<ByteData>.value(ByteData.view(icons.buffer)));
-  await iconLoader.load();
-}
+import 'shipped_fonts.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    await _loadArabicFont();
+    await loadShippedFonts();
     app.T.lang = 'ar';
     app.langNotifier.value = 'ar';
   });
@@ -88,7 +76,7 @@ void main() {
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
       builder: (ctx, c) => Directionality(textDirection: TextDirection.rtl, child: c!),
-      theme: ThemeData(fontFamily: 'TestArabic', useMaterial3: true),
+      theme: buildAppTheme(),
       home: Scaffold(
         backgroundColor: const Color(0xFFF6F7F9),
         body: SingleChildScrollView(

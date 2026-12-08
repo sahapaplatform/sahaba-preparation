@@ -2,8 +2,6 @@
 // with the new general subtitle, and the notifications diagnostics tile and
 // dialog in clean Arabic. Golden tests use the Ahem font (tofu for Arabic),
 // so a real Arabic font is loaded from test/assets for these renders only.
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,20 +10,9 @@ import 'package:restaurant/core/constants/i18n.dart' as app;
 import 'package:restaurant/main.dart' as app;
 import 'package:restaurant/features/settings/presentation/settings_native.dart' as app_settings;
 import 'package:restaurant/core/services/updater.dart' as app_updater;
+import 'package:restaurant/core/theme/app_theme.dart';
 
-Future<void> _loadArabicFont() async {
-  final bytes = File('test/assets/NotoSansArabic.ttf').readAsBytesSync();
-  final loader = FontLoader('TestArabic')
-    ..addFont(Future<ByteData>.value(ByteData.view(bytes.buffer)));
-  await loader.load();
-  // The test binding does not load the icon font by itself in golden mode.
-  final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '/tmp/flutter';
-  final icons = File('$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf')
-      .readAsBytesSync();
-  final iconLoader = FontLoader('MaterialIcons')
-    ..addFont(Future<ByteData>.value(ByteData.view(icons.buffer)));
-  await iconLoader.load();
-}
+import 'shipped_fonts.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -34,7 +21,7 @@ Widget _wrap(Widget child) => MaterialApp(
         textDirection: TextDirection.rtl,
         child: c!,
       ),
-      theme: ThemeData(fontFamily: 'TestArabic', useMaterial3: true),
+      theme: buildAppTheme(),
       home: child,
     );
 
@@ -48,7 +35,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    await _loadArabicFont();
+    await loadShippedFonts();
     app.T.lang = 'ar';
     app.langNotifier.value = 'ar';
   });

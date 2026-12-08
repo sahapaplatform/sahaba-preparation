@@ -27,25 +27,9 @@ import 'package:restaurant/features/orders/presentation/orders.dart';
 import 'package:restaurant/features/settings/presentation/settings.dart';
 import 'package:restaurant/features/splash/presentation/splash_gate.dart';
 
-final String _out = Platform.environment['GALLERY'] ?? 'gallery_before';
+import 'shipped_fonts.dart';
 
-Future<void> _loadFonts() async {
-  final bytes = File('test/assets/NotoSansArabic.ttf').readAsBytesSync();
-  // التطبيق بيستخدم عيلة 'sans'؛ بنسجّل نفس الخط بالاسمين عشان الثيم
-  // الحقيقى يتصوّر بخط مقروء بدل مربعات Ahem.
-  for (final family in ['Roboto', 'sans', 'TestArabic']) {
-    final loader = FontLoader(family)
-      ..addFont(Future<ByteData>.value(ByteData.view(bytes.buffer)));
-    await loader.load();
-  }
-  final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '/tmp/flutter';
-  final icons = File(
-          '$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf')
-      .readAsBytesSync();
-  final iconLoader = FontLoader('MaterialIcons')
-    ..addFont(Future<ByteData>.value(ByteData.view(icons.buffer)));
-  await iconLoader.load();
-}
+final String _out = Platform.environment['GALLERY'] ?? 'gallery_before';
 
 Map<String, dynamic> _order(String id, int n, String status, String name,
         String total,
@@ -241,7 +225,7 @@ class FakeBlockedPhonesRepo implements BlockedPhonesRepo {
 
 Widget _wrap(Widget child) => MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(fontFamily: 'TestArabic'),
+      theme: buildAppTheme(),
       locale: const Locale('ar'),
       builder: (ctx, c) =>
           Directionality(textDirection: TextDirection.rtl, child: c!),
@@ -268,7 +252,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    await _loadFonts();
+    await loadShippedFonts();
     app.T.lang = 'ar';
     app.langNotifier.value = 'ar';
     Api.token = null;
