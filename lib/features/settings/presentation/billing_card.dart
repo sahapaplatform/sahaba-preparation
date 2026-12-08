@@ -170,7 +170,7 @@ class BillingCard extends StatelessWidget {
             Row(children: [
               Expanded(
                 child: Text(
-                  '${T.s('entries_shown')} ${_shown(b)} ${T.s('entries_of')} ${_total(b)}',
+                  _entriesLine(b),
                   style: const TextStyle(fontSize: AppText.fs12_5, color: kMuted),
                 ),
               ),
@@ -183,6 +183,15 @@ class BillingCard extends StatelessWidget {
         ]),
       ),
     );
+  }
+
+  // «معروض ٣٠ من ١٠٠ · الإجمالي ١٢٩»: entries_total مقصوص على اللي الـapi بيرجّعه،
+  // والعدد الحقيقي في entries_total_all — التاجر عايز يعرف كشفه فيه كام قيد.
+  String _entriesLine(Map<String, dynamic> b) {
+    final line = '${T.s('entries_shown')} ${_shown(b)} ${T.s('entries_of')} ${_total(b)}';
+    final all = b['entries_total_all'];
+    final n = all is num ? all.toInt() : null;
+    return (n != null && n > _total(b)) ? '$line · ${T.s('entries_all')} $n' : line;
   }
 
   int _shown(Map<String, dynamic> b) =>
