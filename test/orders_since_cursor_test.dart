@@ -51,6 +51,9 @@ Map<String, dynamic> _order(String id, String createdAt) => {
     };
 
 void main() {
+  // OrdersCubit بيسجّل WidgetsBindingObserver فى الباني، فالبايندنج لازم يبقى جاهز قبل أى test.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('صفحتين ورا بعض بـnext_id: المرشّح بيتبعت زى ما هو ومفيش صف بيتكرر',
       () async {
     final repo = _Repo([
