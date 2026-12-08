@@ -15,7 +15,7 @@ class _Repo implements OrdersRepo {
   final calls = <Map<String, dynamic>>[];
 
   @override
-  Future<Map<String, dynamic>> orders({DateTime? since}) async =>
+  Future<Map<String, dynamic>> orders({DateTime? since, String? sinceId}) async =>
       {'orders': <dynamic>[]};
 
   @override

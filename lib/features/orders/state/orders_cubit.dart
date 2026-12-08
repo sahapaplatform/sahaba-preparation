@@ -132,6 +132,8 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
   RealtimeFeed? rt;
   int _polls = 0;
   String? _lastSync;
+  // آخر صف اتسلّم من الدورة التزايدية — بيكمّل المرشّح مع _lastSync
+  String? _lastSyncId;
 
   // Web only: ids of orders already known in 'new'. The first load primes the
   // set without ringing (they may be old); arrivals after that ring the alarm.
@@ -151,10 +153,17 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
     try {
       final incremental =
           quiet && !full && _lastSync != null && state.orders.isNotEmpty;
+      final cursor = incremental ? DateTime.tryParse(_lastSync!) : null;
+      // المرشّح (next_since, next_id) هو آخر صف اتسلّم بالظبط، فمفيش طرح ١٥ ثانية هنا:
+      // الطرح بيأخّر المرشّح ويعيد صفوف اتسلّمت خلاص. لو الـAPI رجّع server_time بس
+      // (نسخة قديمة)، بنرجع لسلوك «server_time − ١٥ ثانية» اللى كان شغال.
       final since = incremental
-          ? DateTime.tryParse(_lastSync!)?.subtract(const Duration(seconds: 15))
+          ? (_lastSyncId != null
+              ? cursor
+              : cursor?.subtract(const Duration(seconds: 15)))
           : null;
-      final j = await _repo.orders(since: since);
+      final j = await _repo.orders(
+          since: since, sinceId: incremental ? _lastSyncId : null);
       if (isClosed) return;
       final raw = (j['orders'] as List?) ?? const [];
       // الملغي بيتشال من الرد نفسه، والـids بتاعته بنستخدمها عشان نمسح صفوف
@@ -164,8 +173,11 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
         for (final o in raw)
           if (isGoneOrder(o)) '${(o as Map)['id']}'
       };
-      _lastSync =
-          '${j['server_time'] ?? ''}'.isEmpty ? null : '${j['server_time']}';
+      // المرشّح للدورة الجاية: next_since/next_id لو موجودين، وإلا server_time (نسخة قديمة).
+      final nextSince = '${j['next_since'] ?? j['server_time'] ?? ''}';
+      _lastSync = nextSince.isEmpty ? null : nextSince;
+      final nextId = '${j['next_id'] ?? ''}';
+      _lastSyncId = nextId.isEmpty ? null : nextId;
       final changed = !incremental || got.isNotEmpty || goneIds.isNotEmpty;
       var orders = state.orders;
       if (!incremental) {

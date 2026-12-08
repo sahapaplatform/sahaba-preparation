@@ -152,7 +152,7 @@ final Map<String, dynamic> _bill = {
 
 class FakeOrdersRepo implements OrdersRepo {
   @override
-  Future<Map<String, dynamic>> orders({DateTime? since}) async =>
+  Future<Map<String, dynamic>> orders({DateTime? since, String? sinceId}) async =>
       {'orders': _orders, 'server_time': '2026-12-07T12:00:00Z'};
 
   @override
