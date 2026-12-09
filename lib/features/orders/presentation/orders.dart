@@ -80,7 +80,9 @@ class _OrdersView extends StatelessWidget {
     // composited two full pages every frame, which lagged hard on phone
     // browsers; this switches instantly.
     final g = orderGroups[state.statusTab];
-    final list = state.orders.where((o) => g.contains(o['status'])).toList();
+    // الأوردر الملغي بيتشال من القايمة والعدّاد فورًا — قبل كده العدّاد
+    // كان بيزيد واحد لحظة الإلغاء ويرجع صح بعد reload.
+    final list = liveOrders(state.orders).where((o) => g.contains(o['status'])).toList();
     final Widget page = list.isEmpty
         ? EmptyState(icon: Icons.receipt_long, text: T.s('no_orders'))
         : ListView.builder(
@@ -116,7 +118,7 @@ class _OrdersView extends StatelessWidget {
             final (key, hex) = defs[i];
             final c = Color(hex);
             final sel = state.statusTab == i;
-            final count = state.orders
+            final count = liveOrders(state.orders)
                 .where((o) => orderGroups[i].contains(o['status']))
                 .length;
             return Padding(
