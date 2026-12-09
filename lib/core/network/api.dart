@@ -14,8 +14,13 @@ export './api_error.dart';
 // ===================== API =====================
 
 class Api {
-  static const base =
-      'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/api';
+  // الافتراضي إنتاج، فالبناء اللايف مابيتغيّرش. قناة الـpreview بتتبني
+  // بـ--dart-define=SUPABASE_URL=https://<staging>.supabase.co.
+  static const project = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://tarcvpgbkznnpsnyxuth.supabase.co',
+  );
+  static const base = '$project/functions/v1/api';
   static String? token;
   // One shared client: connections stay open (keep-alive), so requests after
   // the first skip the TCP+TLS handshake.

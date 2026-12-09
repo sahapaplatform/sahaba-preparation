@@ -25,7 +25,18 @@ jobs:
           flutter-version: '3.50.1'
           cache: true
       - run: flutter pub get
-      - run: flutter build web --release --no-web-resources-cdn -o dist
+      # اللايف بيتبني على الإنتاج بالظبط زي الأول (من غير أي dart-define).
+      # شينل الـpreview بس بياخد عنوان الستيدج.
+      - name: Build web
+        env:
+          CHANNEL: ${{ github.ref == 'refs/heads/main' && 'live' || 'preview-verify' }}
+          STAGING: https://pwwixjkpgworyhprkakh.supabase.co
+        run: |
+          if [ "$CHANNEL" = "live" ]; then
+            flutter build web --release --no-web-resources-cdn -o dist
+          else
+            flutter build web --release --no-web-resources-cdn -o dist --dart-define=SUPABASE_URL="$STAGING"
+          fi
       - name: Deploy credentials
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -41,5 +52,5 @@ jobs:
           if [ "$CHANNEL" = "live" ]; then
             npx -y firebase-tools@latest deploy --only hosting --project "$PROJECT" --non-interactive
           else
-            npx -y firebase-tools@latest hosting:channel:deploy preview-verify --project "$PROJECT" --expires 7d --non-interactive
+            npx -y firebase-tools@latest hosting:channel:deploy preview-verify --project "$PROJECT" --expires 7d --config firebase.staging.json --non-interactive
           fi

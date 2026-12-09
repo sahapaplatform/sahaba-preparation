@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import '../network/api.dart';
 import './secure_store.dart';
 
 /// Doorbell over Supabase Realtime: a change arrives, the screen reloads through the normal
@@ -30,8 +31,8 @@ class RealtimeFeed {
   /// Where this device keeps its Supabase refresh token.
   final String prefKey;
 
-  static const String _base =
-      'https://tarcvpgbkznnpsnyxuth.supabase.co/functions/v1/api';
+  // نفس عنوان الـapi بالحرف — عشان الـpreview يفتح سوكيت الستيدج مش الإنتاج.
+  static const String _base = Api.base;
 
   final http.Client _http = http.Client();
   WebSocketChannel? _ws;
