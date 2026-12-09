@@ -52,6 +52,11 @@ List<dynamic> applyOrderEvent(List<dynamic> orders, Map<String, dynamic>? rec) {
   return List<dynamic>.from(orders)..removeAt(i);
 }
 
+/// عدد تاب من عدّادات السيرفر: مجموع حالات المجموعة (صف 81a4).
+/// التاب الرابع فيه 'delivered' و'cancelled' مع بعض، فالمجموع هو اللي بيتعرض.
+int tabCount(Map<String, int> counts, List<String> group) =>
+    group.fold<int>(0, (a, s) => a + (counts[s] ?? 0));
+
 class OrdersState {
   const OrdersState({
     this.orders = const [],
@@ -60,6 +65,7 @@ class OrdersState {
     this.failure,
     this.statusTab = 0,
     this.planInfo,
+    this.counts = const {},
   });
 
   final List<dynamic> orders;
@@ -72,6 +78,12 @@ class OrdersState {
   /// بيانات الباقة للبانر (بتملاها الـAPI مع كل تحميل).
   final Map<String, dynamic>? planInfo;
 
+  /// عدّادات التابات من السيرفر (status → عدد) — صف 81a4. القايمة المحمّلة
+  /// مسقوفة (٢٠٠ كاملة / ٣٠٠ بعد الدمج)، فأوردر قديم لسه «جديد» بيخرج من
+  /// النافذة لما طلبات جديدة توصل، والعدّاد يفضل ثابت. السيرفر بيعدّ من
+  /// الجدول مباشرة. فاضي = نسخة API قديمة، والشاشة بترجع للعدّ المحلي.
+  final Map<String, int> counts;
+
   // الحالة هنا مش Equatable عن قصد: القائمة ممكن توصل ٣٠٠ طلب، ومقارنة قيمة
   // على كل emit أغلى من إعادة الرسم نفسها. كل emit بيرسم زى setState بالظبط.
   OrdersState copyWith({
@@ -81,6 +93,7 @@ class OrdersState {
     Object? failure = _unset,
     int? statusTab,
     Object? planInfo = _unset,
+    Map<String, int>? counts,
   }) =>
       OrdersState(
         orders: orders ?? this.orders,
@@ -91,6 +104,7 @@ class OrdersState {
         planInfo: identical(planInfo, _unset)
             ? this.planInfo
             : planInfo as Map<String, dynamic>?,
+        counts: counts ?? this.counts,
       );
 }
 
@@ -165,6 +179,15 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
       final j = await _repo.orders(
           since: since, sinceId: incremental ? _lastSyncId : null);
       if (isClosed) return;
+      // عدّادات التابات: السيرفر بيبعتها مع كل رد (صف 81a4). لو الرد من نسخة
+      // API قديمة مفيش counts، فبنسيب اللي عندنا والشاشة بتعدّ محليًا.
+      final countsRaw = j['counts'];
+      final counts = countsRaw is Map
+          ? {
+              for (final e in countsRaw.entries)
+                '${e.key}': e.value is num ? (e.value as num).toInt() : 0
+            }
+          : null;
       final raw = (j['orders'] as List?) ?? const [];
       // الملغي بيتشال من الرد نفسه، والـids بتاعته بنستخدمها عشان نمسح صفوف
       // قديمة معلّقة عندنا (دمج الـsince مبيمسحش اللى السيرفر بطّل يرجّعه).
@@ -195,7 +218,11 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
         orders = merged.length > 300 ? merged.sublist(0, 300) : merged;
       }
       emit(state.copyWith(
-          orders: orders, loading: false, failed: false, failure: null));
+          orders: orders,
+          loading: false,
+          failed: false,
+          failure: null,
+          counts: counts ?? state.counts));
       if (kIsWeb) _ringForNewArrivals();
       // Only rewrite the offline cache when something changed, and only the
       // newest 60 orders: a big list must not be re-serialised every poll.

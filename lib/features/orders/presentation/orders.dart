@@ -118,9 +118,13 @@ class _OrdersView extends StatelessWidget {
             final (key, hex) = defs[i];
             final c = Color(hex);
             final sel = state.statusTab == i;
-            final count = liveOrders(state.orders)
-                .where((o) => orderGroups[i].contains(o['status']))
-                .length;
+            // عدّاد السيرفر لما موجود (صف 81a4): العدّ المحلي بيقرا القايمة
+            // المسقوفة بس، فأوردر قديم «جديد» بيغيب عنها والرقم يفضل ثابت.
+            final count = state.counts.isEmpty
+                ? liveOrders(state.orders)
+                    .where((o) => orderGroups[i].contains(o['status']))
+                    .length
+                : tabCount(state.counts, orderGroups[i]);
             return Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: InkWell(
