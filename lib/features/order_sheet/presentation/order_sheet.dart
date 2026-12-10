@@ -202,7 +202,7 @@ class _OrderSheetViewState extends State<_OrderSheetView> {
             OrderSheetHeader(o: o),
             OrderSheetCustomer(o: o),
             OrderSheetDelivery(o: o),
-            OrderSheetItems(items),
+            OrderSheetItems(items: items),
             OrderSheetPayment(o: o),
             OrderSheetActions(
               o: o,
