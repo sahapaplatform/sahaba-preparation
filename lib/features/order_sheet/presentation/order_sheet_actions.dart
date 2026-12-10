@@ -10,6 +10,7 @@ class OrderSheetActions extends StatelessWidget {
   const OrderSheetActions({
     super.key,
     required this.o,
+    this.readOnly = false,
     required this.cancelling,
     required this.reason,
     required this.onNext,
@@ -20,6 +21,10 @@ class OrderSheetActions extends StatelessWidget {
   });
 
   final dynamic o;
+
+  /// الطلب مش موجود فى القائمة الحالية (خرج من نافذة التحميل أو من تاب تانى):
+  /// اعرضه للقراءة بس — أى زرار هنا هيبعت حالة على طلب مش متأكدين منها.
+  final bool readOnly;
   final bool cancelling;
   final TextEditingController reason;
   final void Function(String action) onNext;
@@ -32,6 +37,7 @@ class OrderSheetActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (readOnly) return const SizedBox(height: AppSpacing.s4);
     final status = o['status'];
     final isOpen = !['delivered', 'cancelled'].contains(status);
     // Sahaba delivers: after the courier confirms pickup the store cannot cancel any more; the problem goes to

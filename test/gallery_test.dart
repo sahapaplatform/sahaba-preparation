@@ -28,6 +28,7 @@ import 'package:restaurant/features/settings/presentation/settings.dart';
 import 'package:restaurant/features/splash/presentation/splash_gate.dart';
 
 import 'shipped_fonts.dart';
+import 'fake_order_sheet_source.dart';
 
 final String _out = Platform.environment['GALLERY'] ?? 'gallery_before';
 
@@ -345,6 +346,7 @@ void main() {
         t,
         Scaffold(
           body: OrderSheet(
+              cubit: FakeOrderSheetSource([_orders.first]),
               o: _orders.first,
               onAct: (id, a, {reason, pickupCode}) async {},
               onChanged: ({bool quiet = false}) async {}),

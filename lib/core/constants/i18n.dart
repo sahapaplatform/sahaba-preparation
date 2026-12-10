@@ -93,6 +93,14 @@ class T {
               : 'Cash is recorded automatically on delivery now, nothing to do here';
         case 'INVALID_STATUS_TRANSITION':
           return ar ? 'الطلب اتغيّر من مكان تاني (المندوب أو الإدارة). حدّث الشاشة وشوف الحالة الحالية.' : 'This order changed somewhere else (courier or admin). Refresh to see its current state.';
+        case 'ORDER_CANCELLED':
+          return ar
+              ? 'الطلب اتلغى من العميل قبل ما تأكده.'
+              : 'The customer cancelled this order before you confirmed it.';
+        case 'ORDER_ALREADY_DELIVERED':
+          return ar
+              ? 'الطلب اتسلّم خلاص، مفيش حاجة تتعمل هنا.'
+              : 'This order is already delivered, nothing to do here.';
         case 'FINISH_ORDER_FIRST':
           return ar ? 'فيه طلب مفتوح لسه، اقفله الأول وبعدين اكمّل.' : 'There is an open order, finish it first.';
         case 'NOT_ARRIVED':

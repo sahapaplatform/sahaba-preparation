@@ -9,6 +9,8 @@ const Map<String, String> kArOrderSheet = {
   'cancel': 'إلغاء الطلب',
   'cancel_reason': 'سبب الإلغاء',
   'cancelled_by_customer': 'العميل لغى الطلب',
+  'order_cancelled_snack': 'الطلب اتلغى من العميل',
+  'state_changed_banner': 'حالة الطلب اتغيّرت. اقفل الورقة وحدّث القائمة.',
   'courier': 'المندوب',
   'needs_courier': 'الطلب لسه ملوش مندوب. الدعم هيسندله مندوب ومفيش حاجة مطلوبة منك.',
   'pickup_code': 'كود الاستلام',
@@ -36,6 +38,9 @@ const Map<String, String> kEnOrderSheet = {
   'cancel': 'Cancel order',
   'cancel_reason': 'Cancellation reason',
   'cancelled_by_customer': 'Cancelled by the customer',
+  'order_cancelled_snack': 'The customer cancelled this order',
+  'state_changed_banner':
+      'This order changed. Close the sheet and refresh the list.',
   'courier': 'Courier',
   'needs_courier': 'This order has no courier yet. Support will assign one, nothing is needed from you.',
   'pickup_code': 'Pickup code',

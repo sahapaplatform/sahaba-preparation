@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/network/api_error.dart';
 import '../domain/orders_repo.dart';
+import '../../order_sheet/state/order_sheet_source.dart';
 import '../../../core/constants/i18n.dart';
 import '../../../core/services/push.dart';
 import '../../../core/services/realtime.dart';
@@ -50,6 +51,37 @@ List<dynamic> applyOrderEvent(List<dynamic> orders, Map<String, dynamic>? rec) {
   final i = orders.indexWhere((o) => '${(o as Map)['id']}' == id);
   if (i < 0) return orders;
   return List<dynamic>.from(orders)..removeAt(i);
+}
+
+/// سجل الطلبات اللى خرجت من القائمة لأن حالتها بقت ملغي/مسترد.
+///
+/// القائمة بتشيل الملغي، فالشيت المفتوح بيشوف الطلب اختفى. الاختفاء لوحده مش
+/// كفاية: الطلب ممكن يخرج برضه من نافذة التحميل (٢٠٠/٣٠٠) أو من فلتر تاب تانى.
+/// السجل ده هو اللى بيفرّق بين «العميل لغى» و«الطلب خرج من الشاشة»، والتصرف
+/// فى الحالتين مختلف: الأولى تقفل الشيت، والتانية تعرضه للقراءة بس.
+class GoneOrders {
+  final _status = <String, String>{};
+
+  /// بيتسجل لما السيرفر يقول إن الحالة بقت ملغي/مسترد.
+  void mark(String id, String? status) {
+    if (id.isEmpty) return;
+    if (status != null && goneOrderStatuses.contains(status)) {
+      _status[id] = status;
+    }
+  }
+
+  /// الطلب رجع فى القائمة بحالة أحدث — السجل بيتمسح عشان مايفضلش حابس الشيت.
+  void keep(Iterable<String> ids) {
+    for (final id in ids) {
+      _status.remove(id);
+    }
+  }
+
+  bool isGone(String id) => _status.containsKey(id);
+
+  String? statusOf(String id) => _status[id];
+
+  void clear() => _status.clear();
 }
 
 /// عدد تاب من عدّادات السيرفر: مجموع حالات المجموعة (صف 81a4).
@@ -108,7 +140,9 @@ class OrdersState {
       );
 }
 
-class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
+class OrdersCubit extends Cubit<OrdersState>
+    with WidgetsBindingObserver
+    implements OrderSheetSource {
   OrdersCubit({List<dynamic>? cachedOrders, OrdersRepo? repo})
       : _repo = repo ?? ordersRepo(),
         super(OrdersState(
@@ -154,6 +188,12 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
   final seenNew = <String>{};
   bool alarmPrimed = false;
 
+  /// الطلبات اللى خرجت من القائمة لأن العميل/المتجر لغاها — الشيت بيسأل هنا.
+  final gone = GoneOrders();
+
+  /// الطلب خرج من القائمة لأن حالته بقت ملغي/مسترد؟ (مش لأنه خرج من التاب)
+  bool isGone(String id) => gone.isGone(id);
+
   void selectTab(int i) {
     if (i == state.statusTab) return;
     emit(state.copyWith(statusTab: i));
@@ -192,10 +232,15 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
       // الملغي بيتشال من الرد نفسه، والـids بتاعته بنستخدمها عشان نمسح صفوف
       // قديمة معلّقة عندنا (دمج الـsince مبيمسحش اللى السيرفر بطّل يرجّعه).
       final got = liveOrders(raw);
-      final goneIds = {
+      // الملغي بيتشال من القائمة وبيتسجل فى السجل فى نفس الوقت: الشيت المفتوح
+      // بيسأل السجل ده عشان يعرف إن السبب إلغاء مش خروج من نافذة التحميل.
+      final goneNow = {
         for (final o in raw)
-          if (isGoneOrder(o)) '${(o as Map)['id']}'
+          if (isGoneOrder(o)) '${(o as Map)['id']}': '${(o as Map)['status']}'
       };
+      final goneIds = goneNow.keys.toSet();
+      gone.keep([for (final o in got) '${(o as Map)['id']}']);
+      goneNow.forEach(gone.mark);
       // المرشّح للدورة الجاية: next_since/next_id لو موجودين، وإلا server_time (نسخة قديمة).
       final nextSince = '${j['next_since'] ?? j['server_time'] ?? ''}';
       _lastSync = nextSince.isEmpty ? null : nextSince;
@@ -290,6 +335,7 @@ class OrdersCubit extends Cubit<OrdersState> with WidgetsBindingObserver {
     if (!identical(next, state.orders)) {
       if (next.length < state.orders.length) {
         final goneId = '${rec?['order_id'] ?? rec?['id'] ?? ''}';
+        gone.mark(goneId, '${rec?['status']}');
         seenNew.remove(goneId);
         unawaited(stopOrderAlarmFor(goneId));
       }
