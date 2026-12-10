@@ -192,6 +192,7 @@ class OrdersCubit extends Cubit<OrdersState>
   final gone = GoneOrders();
 
   /// الطلب خرج من القائمة لأن حالته بقت ملغي/مسترد؟ (مش لأنه خرج من التاب)
+  @override
   bool isGone(String id) => gone.isGone(id);
 
   void selectTab(int i) {
@@ -234,12 +235,14 @@ class OrdersCubit extends Cubit<OrdersState>
       final got = liveOrders(raw);
       // الملغي بيتشال من القائمة وبيتسجل فى السجل فى نفس الوقت: الشيت المفتوح
       // بيسأل السجل ده عشان يعرف إن السبب إلغاء مش خروج من نافذة التحميل.
-      final goneNow = {
-        for (final o in raw)
-          if (isGoneOrder(o)) '${(o as Map)['id']}': '${(o as Map)['status']}'
-      };
+      final goneNow = <String, String>{};
+      for (final o in raw) {
+        if (isGoneOrder(o) && o is Map) {
+          goneNow['${o['id']}'] = '${o['status']}';
+        }
+      }
       final goneIds = goneNow.keys.toSet();
-      gone.keep([for (final o in got) '${(o as Map)['id']}']);
+      gone.keep([for (final o in got) if (o is Map) '${o['id']}']);
       goneNow.forEach(gone.mark);
       // المرشّح للدورة الجاية: next_since/next_id لو موجودين، وإلا server_time (نسخة قديمة).
       final nextSince = '${j['next_since'] ?? j['server_time'] ?? ''}';
