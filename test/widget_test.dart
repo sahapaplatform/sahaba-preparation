@@ -11,6 +11,7 @@ import 'package:restaurant/core/network/api.dart' as app_api;
 import 'package:restaurant/core/services/push.dart' as app_push;
 import 'package:restaurant/main.dart' as app;
 import 'package:restaurant/features/orders/presentation/orders.dart' as app_orders;
+import 'fake_order_sheet_source.dart';
 
 /// قائمة محظورين معروفة وفاضية: الرقم مش محظور.
 class _NoBlocked implements BlockedPhonesRepo {
@@ -162,6 +163,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: app_orders.OrderSheet(
+            cubit: FakeOrderSheetSource([o]),
             o: o, onAct: (id, a, {reason, pickupCode}) async {}, onChanged: ({bool quiet = false}) async {}),
       ),
     ));
@@ -182,6 +184,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: app_orders.OrderSheet(
+            cubit: FakeOrderSheetSource([o]),
             o: o, onAct: (id, a, {reason, pickupCode}) async {}, onChanged: ({bool quiet = false}) async {}),
       ),
     ));

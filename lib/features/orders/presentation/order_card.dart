@@ -5,6 +5,7 @@ import '../../../core/constants/i18n.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/services/push.dart';
 import '../../order_sheet/presentation/order_sheet.dart';
+import '../state/orders_cubit.dart';
 import './orders.dart';
 
 class OrderCard extends StatelessWidget {
@@ -44,7 +45,11 @@ class OrderCard extends StatelessWidget {
               isScrollControlled: true,
               constraints: const BoxConstraints(maxWidth: 720),
               builder: (_) =>
-                  OrderSheet(o: o, onAct: onAct, onChanged: onChanged),
+                  OrderSheet(
+                      cubit: context.read<OrdersCubit>(),
+                      o: o,
+                      onAct: onAct,
+                      onChanged: onChanged),
             );
           },
           child: Padding(
