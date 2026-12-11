@@ -39,7 +39,7 @@
             },
             {
               "key": "Content-Security-Policy",
-              "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tarcvpgbkznnpsnyxuth.supabase.co; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://tarcvpgbkznnpsnyxuth.supabase.co wss://tarcvpgbkznnpsnyxuth.supabase.co https://fonts.gstatic.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+              "value": "default-src 'self'; script-src 'self' https://www.gstatic.com 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tarcvpgbkznnpsnyxuth.supabase.co; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.gstatic.com https://tarcvpgbkznnpsnyxuth.supabase.co wss://tarcvpgbkznnpsnyxuth.supabase.co https://fonts.gstatic.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
             }
           ]
         },
@@ -53,7 +53,7 @@
           ]
         },
         {
-          "source": "/@(index.html|flutter_bootstrap.js|flutter_service_worker.js|version.json)",
+          "source": "/@(index.html|flutter_bootstrap.js|flutter_service_worker.js|version.json|main.dart.js)",
           "headers": [
             {
               "key": "Cache-Control",

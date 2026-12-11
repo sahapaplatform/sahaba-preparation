@@ -33,9 +33,9 @@ jobs:
           STAGING: https://pwwixjkpgworyhprkakh.supabase.co
         run: |
           if [ "$CHANNEL" = "live" ]; then
-            flutter build web --release --no-web-resources-cdn -o dist
+            flutter build web --release --web-content-hash -o dist
           else
-            flutter build web --release --no-web-resources-cdn -o dist --dart-define=SUPABASE_URL="$STAGING"
+            flutter build web --release --web-content-hash -o dist --dart-define=SUPABASE_URL="$STAGING"
           fi
       - name: Deploy credentials
         env:
