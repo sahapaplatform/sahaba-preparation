@@ -43,7 +43,7 @@ jobs:
       - name: Build split release APKs
         run: flutter build apk --release --no-shrink --split-per-abi --build-number=${{ github.run_number }}
       - name: Upload short-lived artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sahaba-preparation-apks
           path: build/app/outputs/flutter-apk/app-*-release.apk
