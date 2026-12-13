@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:html' as html;
+import 'dart:ui_web' as ui_web;
 
 import '../constants/i18n.dart';
 
@@ -14,8 +15,26 @@ import '../constants/i18n.dart';
 final orderEvents = StreamController<void>.broadcast();
 final ringingOrders = <String>{};
 
+// نغمة التنبيه: البناء بيطلع بـ--web-content-hash، فأسماء الأصول بتتسمّى
+// بالهاش (order_alarm.<hash>.mp3) والمسار المكتوب بالإيد بيرجع index.html
+// بدل الملف — يعني الأوديو مايتحمّلش والنغمة متشتغلش. assetManager بيجيب
+// المسار الحقيقي من AssetManifest اللي Flutter بيولّده مع البناء، وده بيشتغل
+// كمان في التشغيل المحلي (flutter run) حيث الاسم من غير هاش.
+const String _alarmAsset = 'assets/order_alarm.mp3';
+
+String _alarmUrl() {
+  try {
+    final url = ui_web.assetManager.getAssetUrl(_alarmAsset);
+    return url.isEmpty ? _alarmAsset : url;
+  } catch (_) {
+    // مش متوقع، بس لو الـassetManager لسه مش جاهز بنرجّع المسار المعتاد
+    // بدل ما نكسر الصفحة.
+    return _alarmAsset;
+  }
+}
+
 html.AudioElement? _el;
-html.AudioElement _player() => _el ??= html.AudioElement('assets/assets/order_alarm.mp3')
+html.AudioElement _player() => _el ??= html.AudioElement(_alarmUrl())
   ..preload = 'auto'
   ..loop = true;
 
