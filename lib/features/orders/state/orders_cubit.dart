@@ -39,6 +39,14 @@ bool isGoneOrder(dynamic o) =>
 List<dynamic> liveOrders(Iterable<dynamic> rows) =>
     [for (final o in rows) if (!isGoneOrder(o)) o];
 
+/// الأوردر لسه شغل مفتوح (مش منتهى ولا ملغى)؟
+///
+/// السقوف (٢٠٠ من السيرفر / ٣٠٠ عند الدمج) المفروض تمسّ الصفوف المنتهية بس:
+/// أوردر قديم لسه `new` أو `preparing` لازم يفضل فى القايمة مهما كان عمره،
+/// وإلا التاب يفضل شايل عدّاد من السيرفر وقايمته فاضية (صف 8196).
+bool isOpenOrder(dynamic o) =>
+    o is Map && !isGoneOrder(o) && '${o['status']}' != 'delivered';
+
 /// بتطبّق حدث realtime واحد على القائمة: الأوردر اللى خرج من شغل المطبخ
 /// بيتشال فورًا (كاش أو كارت)، وأى حدث تانى بيرجّع القائمة زى ما هي —
 /// إعادة الجلب الكاملة اللى بعدها هى اللى بتصلّح الباقى.
@@ -263,7 +271,14 @@ class OrdersCubit extends Cubit<OrdersState>
         }
         final merged = byId.values.toList()
           ..sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
-        orders = merged.length > 300 ? merged.sublist(0, 300) : merged;
+        // السقف على الصفوف المنتهية بس (صف 8196): الطلبات الحيّة كلها بتفضل،
+        // وإلا أوردر قديم لسه 'new' يختفى من القايمة والعدّاد يفضل شايله.
+        final open = [for (final o in merged) if (isOpenOrder(o)) o];
+        final closed = [for (final o in merged) if (!isOpenOrder(o)) o];
+        orders = [
+          ...open,
+          ...(closed.length > 300 ? closed.sublist(0, 300) : closed)
+        ];
       }
       emit(state.copyWith(
           orders: orders,
