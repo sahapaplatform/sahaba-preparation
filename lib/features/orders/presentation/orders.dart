@@ -86,8 +86,22 @@ class _OrdersView extends StatelessWidget {
     // العدّاد من السيرفر بيعدّ الجدول كله، والقايمة نافذة (كل الحيّة + أحدث
     // المنتهية). لو التاب فيه أكتر من اللى اتحمّل نقولها صريحة تحت القايمة
     // بدل ما الرقم يبان غلط (صف 8196).
-    final total = state.counts.isEmpty ? list.length : tabCount(state.counts, g);
-    final footer = total > list.length
+    // العدّاد من السيرفر بيعدّ الجدول كله — بما فيه الملغي، والملغي بيتشال من
+    // القايمة بالتصميم (طلب أحمد). فالمقارنة بتتعمل مع الحالات اللى بتتعرض
+    // فعلاً، وإلا تاب «منتهي» يفضل يقول «بيعرض ٤٦ من ٣٣٤» للأبد ومش قادر
+    // يوصل للـ٣٣٤ أصلًا.
+    final shownStatuses = [
+      for (final s in g)
+        if (!goneOrderStatuses.contains(s)) s
+    ];
+    final total = state.counts.isEmpty
+        ? list.length
+        : tabCount(state.counts, shownStatuses);
+    final remaining = total - list.length;
+    // التحميل الكامل بيجيب أحدث نافذة من المنتهية بس، والباقى بيتحمّل بالصفحات
+    // (next_since/next_id). التابات الحيّة كلها بترجع كاملة، فمحتاجة الباجينيشن.
+    final canPage = remaining > 0 && state.statusTab == orderGroups.length - 1;
+    final footer = remaining > 0
         ? T.s('shown_of_total')
             .replaceAll('{n}', '${list.length}')
             .replaceAll('{total}', '$total')
@@ -100,10 +114,31 @@ class _OrdersView extends StatelessWidget {
                 ? Padding(
                     padding: const EdgeInsets.symmetric(
                         vertical: AppSpacing.s12, horizontal: AppSpacing.s12),
-                    child: Text(footer!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: AppText.fs11, color: kMuted)),
+                    child: Column(children: [
+                      Text(footer!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: AppText.fs11, color: kMuted)),
+                      if (canPage) ...[
+                        const SizedBox(height: AppSpacing.s4),
+                        state.loadingMore
+                            ? const Padding(
+                                padding: EdgeInsets.all(AppSpacing.s8),
+                                child: SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2)),
+                              )
+                            : TextButton(
+                                onPressed: cubit.loadMoreFinished,
+                                child: Text(T.s('load_more'),
+                                    style: const TextStyle(
+                                        fontSize: AppText.fs12_5,
+                                        color: kMuted)),
+                              ),
+                      ],
+                    ]),
                   )
                 : OrderCard(
                     o: list[i], onAct: cubit.act, onChanged: cubit.load),
