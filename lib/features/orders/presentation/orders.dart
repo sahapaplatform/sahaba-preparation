@@ -83,12 +83,30 @@ class _OrdersView extends StatelessWidget {
     // الأوردر الملغي بيتشال من القايمة والعدّاد فورًا — قبل كده العدّاد
     // كان بيزيد واحد لحظة الإلغاء ويرجع صح بعد reload.
     final list = liveOrders(state.orders).where((o) => g.contains(o['status'])).toList();
-    final Widget page = list.isEmpty
+    // العدّاد من السيرفر بيعدّ الجدول كله، والقايمة نافذة (كل الحيّة + أحدث
+    // المنتهية). لو التاب فيه أكتر من اللى اتحمّل نقولها صريحة تحت القايمة
+    // بدل ما الرقم يبان غلط (صف 8196).
+    final total = state.counts.isEmpty ? list.length : tabCount(state.counts, g);
+    final footer = total > list.length
+        ? T.s('shown_of_total')
+            .replaceAll('{n}', '${list.length}')
+            .replaceAll('{total}', '$total')
+        : null;
+    final Widget page = list.isEmpty && footer == null
         ? EmptyState(icon: Icons.receipt_long, text: T.s('no_orders'))
         : ListView.builder(
-            itemCount: list.length,
-            itemBuilder: (ctx, i) =>
-                OrderCard(o: list[i], onAct: cubit.act, onChanged: cubit.load),
+            itemCount: list.length + (footer == null ? 0 : 1),
+            itemBuilder: (ctx, i) => i >= list.length
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.s12, horizontal: AppSpacing.s12),
+                    child: Text(footer!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            fontSize: AppText.fs11, color: kMuted)),
+                  )
+                : OrderCard(
+                    o: list[i], onAct: cubit.act, onChanged: cubit.load),
           );
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 140),
