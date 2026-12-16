@@ -37,6 +37,10 @@ jobs:
           else
             flutter build web --release --web-content-hash -o dist --dart-define=SUPABASE_URL="$STAGING"
           fi
+      # إثبات النشر (§١٥): version.json اللي بيتنشر مالوش أي رابط بالكوميت،
+      # فالسكربت ده بيضيف git_sha و deployed_at ويسيب الحقول القديمة زي ما هي (versionCode/minVersionCode/apkUrl/notesAr اللي شاشة التحديث بتقرا منها).
+      - name: Write version.json (git_sha + deployed_at)
+        run: python3 tool/version_json.py "${{ github.event.workflow_run.head_sha || github.sha }}" dist/version.json
       - name: Deploy credentials
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -54,3 +58,29 @@ jobs:
           else
             npx -y firebase-tools@latest hosting:channel:deploy preview-verify --project "$PROJECT" --expires 7d --config firebase.staging.json --non-interactive
           fi
+
+      # الفحص بعد النشر: اللايف لازم يقول نفس كوميت اللي اتبنى. النسخ على الـCDN
+      # ممكن تتأخر ثواني، فبنجرب ١٢ مرة كل ١٠ ثواني قبل ما نفشل. أي فشل هنا معناه
+      # إن اللي على اللايف مش الكوميت اللي المفروض — وده عيب عملية مش ملاحظة.
+      - name: Verify live version.json matches this commit
+        env:
+          CHANNEL: ${{ github.ref == 'refs/heads/main' && 'live' || 'preview-verify' }}
+          EXPECT: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          if [ "$CHANNEL" != "live" ]; then
+            echo "مش قناة live — الفحص بيتخطى"
+            exit 0
+          fi
+          URL="https://sahaba-preparation-app.web.app/version.json"
+          for i in $(seq 1 12); do
+            GOT=$(curl -fsS -H 'Cache-Control: no-cache' "$URL?cb=$(date +%s%N)" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin).get("git_sha",""))' || true)
+            if [ "$GOT" = "$EXPECT" ]; then
+              echo "اللايف مطابق: git_sha=$GOT (${EXPECT:0:12})"
+              exit 0
+            fi
+            echo "المحاولة $i: اللايف git_sha='$GOT' والمتوقع '$EXPECT' — إعادة بعد ١٠ ثواني"
+            sleep 10
+          done
+          echo "::error::version.json اللايف مش مطابق للكوميت — النشر مش متحقق"
+          exit 1
