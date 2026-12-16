@@ -14,7 +14,11 @@ import '../constants/i18n.dart';
 // an error to the restaurant. The manual check from Settings answers in
 // Arabic either way: up to date, update available, or check failed.
 class Updater {
-  static const url = 'https://sahaba-preparation-app.web.app/version.json';
+  // دومين الاستضافة: الافتراضى فايربيز (زي ما هو)، وبيتغيّر وقت البناء بـ
+  // --dart-define=APP_BASE_URL لو الموقع اتنقل لاستضافة تانية.
+  static const _base = String.fromEnvironment('APP_BASE_URL',
+      defaultValue: 'https://sahaba-preparation-app.web.app');
+  static const url = '$_base/version.json';
   static bool _shown = false;
 
   static Future<Map<String, dynamic>?> _fetch() async {
