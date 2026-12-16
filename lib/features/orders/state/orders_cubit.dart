@@ -106,6 +106,9 @@ class OrdersState {
     this.statusTab = 0,
     this.planInfo,
     this.counts = const {},
+    this.loadingMore = false,
+    this.closedDone = false,
+    this.closedCap = 300,
   });
 
   final List<dynamic> orders;
@@ -124,6 +127,16 @@ class OrdersState {
   /// الجدول مباشرة. فاضي = نسخة API قديمة، والشاشة بترجع للعدّ المحلي.
   final Map<String, int> counts;
 
+  /// بتحمّل صفحة أقدم من الطلبات المنتهية دلوقتي؟
+  final bool loadingMore;
+
+  /// خلصت كل صفحات المنتهية (مفيش أقدم من كده)؟
+  final bool closedDone;
+
+  /// سقف صفوف المنتهية المحفوظة بعد الدمج. بيكبر مع كل صفحة المستخدم بيطلبها،
+  /// عشان الدورة التزايدية ماترميش الصفحات القديمة اللى حمّلها بنفسه.
+  final int closedCap;
+
   // الحالة هنا مش Equatable عن قصد: القائمة ممكن توصل ٣٠٠ طلب، ومقارنة قيمة
   // على كل emit أغلى من إعادة الرسم نفسها. كل emit بيرسم زى setState بالظبط.
   OrdersState copyWith({
@@ -134,6 +147,9 @@ class OrdersState {
     int? statusTab,
     Object? planInfo = _unset,
     Map<String, int>? counts,
+    bool? loadingMore,
+    bool? closedDone,
+    int? closedCap,
   }) =>
       OrdersState(
         orders: orders ?? this.orders,
@@ -145,6 +161,9 @@ class OrdersState {
             ? this.planInfo
             : planInfo as Map<String, dynamic>?,
         counts: counts ?? this.counts,
+        loadingMore: loadingMore ?? this.loadingMore,
+        closedDone: closedDone ?? this.closedDone,
+        closedCap: closedCap ?? this.closedCap,
       );
 }
 
@@ -190,6 +209,12 @@ class OrdersCubit extends Cubit<OrdersState>
   String? _lastSync;
   // آخر صف اتسلّم من الدورة التزايدية — بيكمّل المرشّح مع _lastSync
   String? _lastSyncId;
+
+  // باجينيشن المنتهية: مرشّح مستقل تمامًا عن مرشّح الـpoll فوق.
+  String? _pageSince;
+  String? _pageId;
+  bool _pageBusy = false;
+  bool _pageDone = false;
 
   // Web only: ids of orders already known in 'new'. The first load primes the
   // set without ringing (they may be old); arrivals after that ring the alarm.
@@ -260,7 +285,16 @@ class OrdersCubit extends Cubit<OrdersState>
       final changed = !incremental || got.isNotEmpty || goneIds.isNotEmpty;
       var orders = state.orders;
       if (!incremental) {
-        orders = got;
+        // التحميل الكامل بيجيب نافذة الأحدث بس. الصفحات الأقدم اللى المستخدم
+        // حمّلها بنفسه بتفضل (المنتهية مش بتتغيّر)، وإلا كل خامس poll كان
+        // بيرجّعه لنافذة ٢٠٠ ويضيّع اللى حمّله.
+        final gotIds = {for (final o in got) '${(o as Map)['id']}'};
+        final kept = [
+          for (final o in state.orders)
+            if (o is Map && !gotIds.contains('${o['id']}') && !isOpenOrder(o)) o
+        ];
+        orders = [...got, ...kept]
+          ..sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
       } else if (got.isNotEmpty || goneIds.isNotEmpty) {
         final byId = {for (final o in orders) '${(o as Map)['id']}': o};
         for (final id in goneIds) {
@@ -277,7 +311,9 @@ class OrdersCubit extends Cubit<OrdersState>
         final closed = [for (final o in merged) if (!isOpenOrder(o)) o];
         orders = [
           ...open,
-          ...(closed.length > 300 ? closed.sublist(0, 300) : closed)
+          ...(closed.length > state.closedCap
+              ? closed.sublist(0, state.closedCap)
+              : closed)
         ];
       }
       emit(state.copyWith(
@@ -306,6 +342,63 @@ class OrdersCubit extends Cubit<OrdersState>
       if (!quiet || state.orders.isEmpty) {
         emit(state.copyWith(loading: false, failed: true, failure: f));
       }
+    }
+  }
+
+  /// بيجيب صفحة أقدم من الطلبات المنتهية (زرار «تحميل المزيد»).
+  ///
+  /// التحميل الكامل بيرجّع أحدث `limit` منتهية بس، فتاب «منتهي» كان بيوقف عند
+  /// اللى اتحمّل (١٢ كارت من ٣٣٤). هنا بنمشى على مرشّح الـAPI نفسه
+  /// (`next_since` + `next_id`) من أقدم وقت، صفحة ورا صفحة.
+  ///
+  /// المرشّح ده **منفصل** عن مرشّح الـpoll (`_lastSync`/`_lastSyncId`): الـpoll
+  /// بيسأل «إيه اللى اتغيّر من آخر مرة»، والباجينيشن بيسأل «هات اللى قبل كده».
+  /// لو اتشاركوا، أول صفحة باجينيشن كانت هتزحزح مرشّح الـpoll فتضيّع تحديثات،
+  /// وأول poll كان هيحرّك مرشّح الباجينيشن فيرجّع نفس الصفحة.
+  Future<void> loadMoreFinished() async {
+    if (_pageBusy || _pageDone) return;
+    _pageBusy = true;
+    emit(state.copyWith(loadingMore: true));
+    try {
+      // أول صفحة من أقدم وقت ممكن: المرشّح المركّب (ms, id) بيرجّع من الأول.
+      final since = _pageSince == null
+          ? DateTime.utc(1970)
+          : (DateTime.tryParse(_pageSince!) ?? DateTime.utc(1970));
+      final j = await _repo.orders(since: since, sinceId: _pageId);
+      if (isClosed) return;
+      final raw = (j['orders'] as List?) ?? const [];
+      final got = liveOrders(raw);
+      final nextSince = '${j['next_since'] ?? ''}';
+      final nextId = '${j['next_id'] ?? ''}';
+      // مفيش تقدّم (نفس المرشّح رجع) أو صفحة فاضية = مفيش أقدم من كده.
+      final advanced = nextSince.isNotEmpty &&
+          (nextSince != _pageSince || nextId != (_pageId ?? ''));
+      final byId = {for (final o in state.orders) '${(o as Map)['id']}': o};
+      for (final o in got) {
+        byId['${(o as Map)['id']}'] = o;
+      }
+      final merged = byId.values.toList()
+        ..sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
+      final open = [for (final o in merged) if (isOpenOrder(o)) o];
+      final closed = [for (final o in merged) if (!isOpenOrder(o)) o];
+      if (raw.isEmpty || !advanced) {
+        _pageDone = true;
+      } else {
+        _pageSince = nextSince;
+        _pageId = nextId.isEmpty ? null : nextId;
+      }
+      emit(state.copyWith(
+          orders: [...open, ...closed],
+          loadingMore: false,
+          closedDone: _pageDone,
+          closedCap: closed.length > state.closedCap
+              ? closed.length
+              : state.closedCap));
+    } catch (e) {
+      if (isClosed) return;
+      emit(state.copyWith(loadingMore: false, failure: ApiFailure.from(e)));
+    } finally {
+      _pageBusy = false;
     }
   }
 
