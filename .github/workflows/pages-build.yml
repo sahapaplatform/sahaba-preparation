@@ -8,6 +8,8 @@ on:
 jobs:
   web:
     runs-on: ubuntu-latest
+    env:
+      CF_PAGES_COMMIT_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
       - name: Build web (Cloudflare Pages)
