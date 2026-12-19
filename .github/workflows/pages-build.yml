@@ -1,0 +1,21 @@
+name: Pages build
+
+on:
+  push:
+    branches: ['chore/cloudflare-pages']
+  workflow_dispatch:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    env:
+      CF_PAGES_COMMIT_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build web (Cloudflare Pages)
+        run: bash cf_build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: dist
+          retention-days: 3
