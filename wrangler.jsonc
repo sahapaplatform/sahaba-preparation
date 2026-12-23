@@ -1,0 +1,6 @@
+{
+  // Cloudflare Pages: اسم المشروع ومجلد البناء. البناء بيتم بـcf_build.sh.
+  "name": "sahaba-preparation",
+  "compatibility_date": "2026-12-17",
+  "pages_build_output_dir": "dist"
+}

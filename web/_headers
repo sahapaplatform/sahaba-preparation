@@ -1,0 +1,38 @@
+# Cloudflare Pages headers — نفس سياسة firebase.json بالحرف.
+# ملاحظة: Cloudflare بيجمع نفس الهيدر لو اتطبق مرتين، فمفيش Cache-Control على /* هنا.
+# ترتيب القواعد مهم، وأي قاعدة أضيق لازم تيجي بعد الأوسع.
+
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.gstatic.com 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tarcvpgbkznnpsnyxuth.supabase.co; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.gstatic.com https://tarcvpgbkznnpsnyxuth.supabase.co wss://tarcvpgbkznnpsnyxuth.supabase.co https://fonts.gstatic.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
+
+/
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/flutter_bootstrap.js
+  Cache-Control: no-cache
+
+/flutter_service_worker.js
+  Cache-Control: no-cache
+
+/version.json
+  Cache-Control: no-store
+
+/main.dart.*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/canvaskit/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/icons/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
