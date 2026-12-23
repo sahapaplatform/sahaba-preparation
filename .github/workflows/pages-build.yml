@@ -1,8 +1,6 @@
 name: Pages build
 
 on:
-  push:
-    branches: ['chore/cloudflare-pages']
   workflow_dispatch:
 
 jobs:
