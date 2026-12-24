@@ -177,7 +177,12 @@ class _OrdersView extends StatelessWidget {
                 ? liveOrders(state.orders)
                     .where((o) => orderGroups[i].contains(o['status']))
                     .length
-                : tabCount(state.counts, orderGroups[i]);
+                : tabCount(state.counts, [
+                    // نفس فلتر القايمة: الملغي/المرتجع مش بيتعرض تحت «منتهي»،
+                    // فالعدّاد مايعدّهوش وإلا يبقى ٢ وكارت واحد ظاهر.
+                    for (final s in orderGroups[i])
+                      if (!goneOrderStatuses.contains(s)) s
+                  ]);
             return Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: InkWell(
